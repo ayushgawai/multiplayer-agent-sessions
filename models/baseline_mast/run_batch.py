@@ -616,16 +616,19 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Use the deterministic stub judge instead of the MAST 02 adapter.",
     )
+    parser.add_argument("--judge-model", help="MAST 02 adapter model id (Anthropic Messages API).")
+    parser.add_argument("--judge-key-env", default="ANTHROPIC_API_KEY", help="Env var holding the key.")
+    parser.add_argument("--judge-base-url-env", default=None, help="Env var holding the endpoint URL.")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    if not args.stub_judge:
+    if not args.stub_judge and not args.judge_model:
         print(
-            "No judge adapter available. MAST 02 (DAT-26) owns it; pass "
-            "--stub-judge to exercise the runner without one.",
+            "Choose a judge: --judge-model MODEL for the MAST 02 adapter, or "
+            "--stub-judge to exercise the runner without a model.",
             file=sys.stderr,
         )
         return 2
@@ -639,8 +642,17 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     run_id = args.run_id or existing_run_id(args.result_dir) or _default_run_id()
 
+    judge: Judge
+    if args.stub_judge:
+        judge = StubJudge()
+    else:
+        from models.baseline_mast.judges import AnthropicJudge
+
+        judge = AnthropicJudge(
+            args.judge_model, api_key_env=args.judge_key_env, base_url_env=args.judge_base_url_env
+        )
     runner = BatchRunner(
-        judge=StubJudge(),
+        judge=judge,
         result_dir=args.result_dir,
         eval_manifest_version=str(manifest.get("manifest_version", "unknown")),
         dataset_sha256=str(entry.get("sha256", "")),
