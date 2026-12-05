@@ -126,18 +126,20 @@ def example_index() -> list[dict[str, Any]]:
     pos = {eid: i for i, eid in enumerate(per_example["example_ids"])}
     out = []
     for eid, row in test_rows().items():
-        rl = {}
-        for cid, name in names.items():
-            values = per_example["runs"].get(name, {}).get("per_example_rouge_l")
-            if values and eid in pos:
-                rl[cid] = round(values[pos[eid]], 2)
+        scores: dict[str, dict[str, float]] = {"rouge_1": {}, "rouge_l": {}}
+        for metric, by_candidate in scores.items():
+            for cid, name in names.items():
+                values = per_example["runs"].get(name, {}).get(f"per_example_{metric}")
+                if values and eid in pos:
+                    by_candidate[cid] = round(values[pos[eid]], 2)
         out.append(
             {
                 "id": eid,
                 "meeting": eid.rsplit("_", 1)[0],
                 "query": row["query"],
                 "n_spans": len(row["context_spans"]),
-                "selection_rouge_l": rl,
+                "selection_rouge_1": scores["rouge_1"],
+                "selection_rouge_l": scores["rouge_l"],
                 "available": [c["id"] for c in CANDIDATES if c["id"] in ("lead-3", "m1-a") or eid in precomputed().get(c["id"], {})],
             }
         )

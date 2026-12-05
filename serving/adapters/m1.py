@@ -61,9 +61,9 @@ def to_m1_input(inputs: dict[str, Any]) -> M1Input:
                 }
             )
         session_id = str(inputs.get("session_id") or "live-session")
-    elif "context_spans" in inputs:  # QMSum-style list of "Speaker: text" strings
+    elif "context_spans" in inputs:  # QMSum-style transcript lines; same event type as the QMSum adapter
         events = [
-            {"event_id": f"span-{i}", "sequence": i, "event_type": "instruction", "actor_id": None, "text": str(t)}
+            {"event_id": f"span-{i}", "sequence": i, "event_type": "doc_update", "actor_id": None, "text": str(t)}
             for i, t in enumerate(inputs["context_spans"])
             if str(t).strip()
         ]

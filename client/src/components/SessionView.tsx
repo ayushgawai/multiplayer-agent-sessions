@@ -1,6 +1,7 @@
 import type { ApiClient } from "../lib/api";
 import type { Identity } from "../lib/session";
 import { useSessionEvents } from "../lib/useSessionEvents";
+import { CatchMeUp } from "./CatchMeUp";
 import { DocumentEditor } from "./DocumentEditor";
 import { EventList } from "./EventList";
 import { InstructionBox } from "./InstructionBox";
@@ -47,6 +48,8 @@ export function SessionView({ client, identity, onLeave }: Props): JSX.Element {
           {feed.error}
         </p>
       )}
+
+      <CatchMeUp sessionId={identity.sessionId} events={feed.events} />
 
       <DocumentEditor client={client} identity={identity} />
 
