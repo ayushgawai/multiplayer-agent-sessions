@@ -1,0 +1,1 @@
+- 11:00 Coder agent: Started wiring the catch-up into the join call of the session service.
