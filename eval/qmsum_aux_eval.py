@@ -337,6 +337,8 @@ def evaluate_contract(
             "per_example_rouge_2": [x["rouge_2"]["f1"] for x in rouge["per_sample"]],
             "per_example_rouge_l": [x["rouge_l"]["f1"] for x in rouge["per_sample"]],
             "per_example_bertscore_f1": bs_values,
+            "per_example_valid": [e is None for e in errors],
+            "per_example_rouge_1_lenient": [x["rouge_1"]["f1"] for x in compute_rouge_metrics(lenient, references)["per_sample"]],
         },
         "latency_p50_ms": quantiles[49],
         "latency_p95_ms": quantiles[94],
@@ -371,6 +373,16 @@ def generator_main(args: argparse.Namespace, rows: list[dict[str, Any]], split_c
         f"{args.generator}_minus_m1-a_{m}": paired_bootstrap(runs[0]["contract"][f"per_example_{m}"], seed_mean[m])
         for m in metrics
     }
+    # Same queries, valid generator outputs only: separates "is the text good" from "is it valid".
+    for run in gen:
+        ok = [i for i, v in enumerate(run["contract"]["per_example_valid"]) if v]
+        run["valid_subset"] = {
+            "n": len(ok),
+            **{
+                who: {m: statistics.fmean(r["contract"][f"per_example_{m}"][i] for i in ok) for m in metrics}
+                for who, r in ((args.generator, run), ("m1-a", runs[0]))
+            },
+        } if ok else None
     table = [
         {"candidate": r["candidate"], **{m: r["contract"][m] for m in metrics},
          "schema_valid_rate": r["contract"]["schema_valid_rate"], "latency_p95_ms": r["latency_p95_ms"]}

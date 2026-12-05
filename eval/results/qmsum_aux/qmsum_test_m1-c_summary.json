@@ -1,0 +1,135 @@
+{
+  "provenance": {
+    "git_sha": "6341bc8673cdf28698da99201dd04a649c373f87",
+    "git_tracked_changes": true,
+    "dataset": "data/splits/m1_v1/test.jsonl",
+    "dataset_manifest_sha256": "c7d2a2ed655ea2edc9eb576756f1b48bfcfd9a0f097b2700e215b09fc776787c",
+    "top_k": 3,
+    "bertscore": {
+      "model_type": "FacebookAI/roberta-large",
+      "contract_revision": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+      "num_layers": 17
+    },
+    "loaded_bertscore_snapshot": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+    "rouge": "ADR-004 m1_rouge_macro_v1",
+    "protocol": "qmsum_auxiliary (not the ADR-005 session_test selection run)"
+  },
+  "view": "contract (strict: invalid output scores as empty text)",
+  "split": "test",
+  "split_verified_against_manifest": {
+    "split_sha256": "64d89302edbcbbe047d06932fde53108b4cea5c4e7a0df7dd1355e96174f2a71",
+    "manifest_count": 281
+  },
+  "n_examples": 281,
+  "table": [
+    {
+      "candidate": "m1-a (BM25)",
+      "rouge_1": 24.258044483543674,
+      "rouge_2": 8.248265299614424,
+      "rouge_l": 16.389184940889432,
+      "bertscore_f1": 0.8273682420364054,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 9.876196121331304
+    },
+    {
+      "candidate": "m1-c seed 13",
+      "rouge_1": 27.114212206548743,
+      "rouge_2": 9.804953511804754,
+      "rouge_l": 19.58296066761528,
+      "bertscore_f1": 0.6766878022842135,
+      "schema_valid_rate": 0.7722419928825622,
+      "latency_p95_ms": 13524.389504821738
+    },
+    {
+      "candidate": "m1-c mean of 1 seeds",
+      "rouge_1": 27.114212206548743,
+      "rouge_2": 9.804953511804754,
+      "rouge_l": 19.58296066761528,
+      "bertscore_f1": 0.6766878022842135,
+      "schema_valid_rate": 0.7722419928825622,
+      "latency_p95_ms": 13524.389504821738
+    }
+  ],
+  "paired_bootstrap": {
+    "m1-c_minus_m1-a_rouge_1": {
+      "mean_diff": 2.856167723005066,
+      "ci95_low": 0.7323809944776253,
+      "ci95_high": 4.899795001408374,
+      "share_resamples_above_zero": 0.995
+    },
+    "m1-c_minus_m1-a_rouge_2": {
+      "mean_diff": 1.55668821219033,
+      "ci95_low": 0.2013126312674393,
+      "ci95_high": 2.87562608436202,
+      "share_resamples_above_zero": 0.989
+    },
+    "m1-c_minus_m1-a_rouge_l": {
+      "mean_diff": 3.1937757267258458,
+      "ci95_low": 1.5533623146549527,
+      "ci95_high": 4.8132137992139885,
+      "share_resamples_above_zero": 1.0
+    },
+    "m1-c_minus_m1-a_bertscore_f1": {
+      "mean_diff": -0.15068043975219184,
+      "ci95_low": -0.19563004491167985,
+      "ci95_high": -0.10524505525297118,
+      "share_resamples_above_zero": 0.0
+    }
+  },
+  "runs": [
+    {
+      "candidate": "m1-a (BM25)",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 24.258044483543674,
+        "rouge_2": 8.248265299614424,
+        "rouge_l": 16.389184940889432,
+        "bertscore_f1": 0.8273682420364054,
+        "rouge_l_lenient": 16.389184940889432,
+        "schema_valid_rate": 1.0,
+        "first_errors": []
+      },
+      "latency_p50_ms": 0.6232500309124589,
+      "latency_p95_ms": 9.876196121331304,
+      "peak_vram_mb": null
+    },
+    {
+      "candidate": "m1-c seed 13",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 27.114212206548743,
+        "rouge_2": 9.804953511804754,
+        "rouge_l": 19.58296066761528,
+        "bertscore_f1": 0.6766878022842135,
+        "rouge_l_lenient": 22.64057536221075,
+        "schema_valid_rate": 0.7722419928825622,
+        "first_errors": [
+          "output contains duplicate claims: [\"janet finch-saunders am thought that the local authorities' lack of knowledge about the eotas was a reason.\"]",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...rface design, the user'}, input_type=dict]\n    For further information visit https:/",
+          "output contains duplicate claims: ['the team also discussed the technical issues of the speech recognition function.', 'the team decided to use a microphone and a speaker.']",
+          "output contains duplicate claims: ['the team also agreed that the remote control should be made in a bright colour and with a rubber material.']",
+          "output contains duplicate claims: ['the professor thought that the effect of training on different languages was not clear.']"
+        ]
+      },
+      "latency_p50_ms": 8881.881637498736,
+      "latency_p95_ms": 13524.389504821738,
+      "peak_vram_mb": null,
+      "checkpoint": "checkpoints/m1-c/seed-13",
+      "valid_subset": {
+        "n": 217,
+        "m1-c": {
+          "rouge_1": 35.111030553180626,
+          "rouge_2": 12.696737036023668,
+          "rouge_l": 25.35858040368614,
+          "bertscore_f1": 0.8762639283035208
+        },
+        "m1-a": {
+          "rouge_1": 24.773404534772894,
+          "rouge_2": 8.670606082297496,
+          "rouge_l": 17.089512037291165,
+          "bertscore_f1": 0.8294124298381366
+        }
+      }
+    }
+  ]
+}

@@ -83,11 +83,16 @@ export interface TableRow {
   schema_valid_rate: number | string;
   latency_p95_ms: number;
 }
+export interface ValidSubset {
+  n: number;
+  [who: string]: number | Record<string, number>;
+}
 export interface RunSummary {
   n_examples: number;
   table: TableRow[];
   paired_bootstrap: Record<string, BootstrapCI>;
   provenance?: { git_sha?: string };
+  runs?: { candidate: string; valid_subset?: ValidSubset | null }[];
 }
 export interface TrainingSummary {
   global_step: number;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { demoApi, fmt, type BootstrapCI, type Results, type TableRow } from "../../lib/demoApi";
+import { demoApi, fmt, type BootstrapCI, type Results, type TableRow, type ValidSubset } from "../../lib/demoApi";
 
 const METRIC_LABEL: Record<string, string> = {
   rouge_1: "ROUGE-1",
@@ -27,14 +27,19 @@ export function ResultsDashboard(): JSX.Element {
   const boot = sel?.paired_bootstrap ?? {};
   const b = (m: string): BootstrapCI | undefined => boot[`m1-b_minus_m1-a_${m}`];
   const m1bMean = sel?.table.find((t) => t.candidate.includes("mean"));
+  const gl = r.generators["m1-c"]?.summary?.paired_bootstrap["m1-c_minus_m1-a_rouge_l"];
 
   return (
     <div className="results">
       <div className="kpis">
-        <Kpi label="ROUGE-1 gain over BM25" value={`+${fmt(b("rouge_1")?.mean_diff)}`} sub={ci(b("rouge_1"))} good />
-        <Kpi label="ROUGE-2 gain over BM25" value={`+${fmt(b("rouge_2")?.mean_diff)}`} sub={ci(b("rouge_2"))} good />
-        <Kpi label="Outputs valid and cited" value={pct(m1bMean?.schema_valid_rate)} sub="every claim traces to a transcript span" good />
-        <Kpi label="Seeds" value="3" sub="13, 29, 47: independent full runs" />
+        <Kpi label="ROUGE-1 gain over BM25, m1-b" value={`+${fmt(b("rouge_1")?.mean_diff)}`} sub={ci(b("rouge_1"))} good />
+        <Kpi label="ROUGE-2 gain over BM25, m1-b" value={`+${fmt(b("rouge_2")?.mean_diff)}`} sub={ci(b("rouge_2"))} good />
+        <Kpi label="m1-b outputs valid and cited" value={pct(m1bMean?.schema_valid_rate)} sub="every claim traces to a transcript span" good />
+        {gl ? (
+          <Kpi label="ROUGE-L gain over BM25, m1-c generator" value={`+${fmt(gl.mean_diff)}`} sub={ci(gl)} good />
+        ) : (
+          <Kpi label="Seeds" value="3" sub="13, 29, 47: independent full runs" />
+        )}
       </div>
 
       <section className="card">
@@ -66,7 +71,42 @@ export function ResultsDashboard(): JSX.Element {
           <div key={g} className="gen-block">
             <strong>{g}</strong>{" "}
             {s.summary ? (
-              <MetricTable rows={s.summary.table} highlight="mean" />
+              <>
+                <MetricTable rows={s.summary.table} highlight="mean" />
+                <Forest
+                  items={["rouge_1", "rouge_2", "rouge_l"].map((m) => ({
+                    label: METRIC_LABEL[m] ?? m,
+                    ci: s.summary?.paired_bootstrap[`${g}_minus_m1-a_${m}`],
+                  }))}
+                />
+                <p className="small muted">
+                  Paired bootstrap, {g} (mean of its seeds) minus BM25, both scored on their full structured catch-up.
+                  BERTScore is lower because every invalid output scores 0.
+                </p>
+                {(s.summary.runs ?? [])
+                  .filter((r) => r.valid_subset)
+                  .map((r) => {
+                    const v = r.valid_subset as ValidSubset;
+                    const gen = v[g] as Record<string, number>;
+                    const base = v["m1-a"] as Record<string, number>;
+                    return (
+                      <p key={r.candidate} className="small">
+                        <strong>{r.candidate}</strong>, on its {v.n} valid outputs ({Math.round((100 * v.n) / s.n_test)}% of
+                        queries): ROUGE-1 <b>{fmt(gen.rouge_1, 1)}</b> vs BM25 {fmt(base.rouge_1, 1)}, ROUGE-L{" "}
+                        <b>{fmt(gen.rouge_l, 1)}</b> vs {fmt(base.rouge_l, 1)}, BERTScore <b>{fmt(gen.bertscore_f1, 3)}</b> vs{" "}
+                        {fmt(base.bertscore_f1, 3)} on the same queries.
+                      </p>
+                    );
+                  })}
+                {Object.entries(s.generated_per_seed).some(([, n]) => n < s.n_test) && (
+                  <p className="small muted">
+                    Remaining seeds still generating:{" "}
+                    {Object.entries(s.generated_per_seed)
+                      .map(([seed, n]) => `seed ${seed} ${n}/${s.n_test}`)
+                      .join(" · ")}
+                  </p>
+                )}
+              </>
             ) : (
               <span className="small">
                 evaluation running:{" "}
