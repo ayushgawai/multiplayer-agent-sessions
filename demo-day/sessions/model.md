@@ -2,3 +2,4 @@
 - 10:20 Eval agent: Test run finished: m1-c beats BM25 on ROUGE-L by 2.81 points, averaged over three seeds.
 - 11:00 Coder agent: Started wiring the catch-up into the join call of the session service.
 - 12:15 Coder agent: Done: joining a session now returns the catch-up, and every claim cites its event.
+- 14:30 Ayush: We decided m1-b serves the live join path; m1-c stays offline because it needs 12 seconds per query.
