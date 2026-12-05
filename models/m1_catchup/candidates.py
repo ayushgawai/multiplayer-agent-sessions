@@ -414,7 +414,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--max-steps", type=int)
     parser.add_argument("--max-train-examples", type=int)
-    parser.add_argument("--max-seq-len", type=int, help="smoke override; frozen value is 4096")
+    parser.add_argument("--max-seq-len", type=int, help="override the config max_seq_len (smoke runs)")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--predict-examples", type=int, default=10)
     parser.add_argument("--out", type=Path)
