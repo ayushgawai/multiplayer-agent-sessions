@@ -246,18 +246,135 @@ def markdown_table(summary: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def safe_projection(output: dict[str, Any]) -> str:
+    """ADR-004 projection that tolerates malformed generator items (they contribute no text)."""
+
+    return "\n".join(
+        " ".join(item["text"].split())
+        for category in M1_CATEGORIES
+        for item in (output.get(category) if isinstance(output.get(category), list) else [])
+        if isinstance(item, dict) and isinstance(item.get("text"), str)
+    )
+
+
+def evaluate_contract(name: str, rows: Sequence[dict[str, Any]], predictor: Predictor) -> dict[str, Any]:
+    """Contract view only, for generators. Strict: an invalid output scores as empty text."""
+
+    from models.m1_catchup.candidates import validation_error
+
+    import torch
+
+    torch.cuda.reset_peak_memory_stats()
+    strict, lenient, latencies, errors = [], [], [], []
+    for row in rows:
+        model_input = qmsum_row_to_m1_input(row)
+        started = time.perf_counter()
+        output = predictor(model_input)
+        latencies.append((time.perf_counter() - started) * 1000)
+        error = validation_error(output, model_input)
+        errors.append(error)
+        lenient.append(safe_projection(output))
+        strict.append("" if error else lenient[-1])
+    references = [row["reference_summary"] for row in rows]
+    rouge = compute_rouge_metrics(strict, references)
+    bs_mean, bs_values = bertscore_f1(strict, references)
+    quantiles = statistics.quantiles(latencies, n=100)
+    return {
+        "candidate": name,
+        "n_examples": len(rows),
+        "contract": {
+            "rouge_1": rouge["rouge_1"],
+            "rouge_2": rouge["rouge_2"],
+            "rouge_l": rouge["rouge_l"],
+            "bertscore_f1": bs_mean,
+            "rouge_l_lenient": compute_rouge_metrics(lenient, references)["rouge_l"],
+            "schema_valid_rate": sum(e is None for e in errors) / len(errors),
+            "first_errors": [e[:200] for e in errors if e][:5],
+            "per_example_rouge_1": [x["rouge_1"]["f1"] for x in rouge["per_sample"]],
+            "per_example_rouge_2": [x["rouge_2"]["f1"] for x in rouge["per_sample"]],
+            "per_example_rouge_l": [x["rouge_l"]["f1"] for x in rouge["per_sample"]],
+            "per_example_bertscore_f1": bs_values,
+        },
+        "latency_p50_ms": quantiles[49],
+        "latency_p95_ms": quantiles[94],
+        "peak_vram_mb": torch.cuda.max_memory_allocated() / 2**20,
+    }
+
+
+def generator_main(args: argparse.Namespace, rows: list[dict[str, Any]], split_check: dict[str, Any]) -> int:
+    """Contract-view run: m1-a BM25 against a QLoRA generator (m1-c or m1-d), every seed."""
+
+    from models.m1_catchup import bm25
+    from models.m1_catchup.qlora import Generator
+
+    config = yaml.safe_load((REPO_ROOT / "eval" / "configs" / f"{args.generator}.yaml").read_text(encoding="utf-8"))
+    runs = [evaluate_contract("m1-a (BM25)", rows, bm25.predict)]
+    for seed in (int(s) for s in args.seeds.split(",")):
+        generator = Generator(config, seed)
+        result = evaluate_contract(f"{args.generator} seed {seed}", rows, generator.predict)
+        result["checkpoint"] = generator.step_dir.as_posix()
+        runs.append(result)
+        del generator
+    metrics = ("rouge_1", "rouge_2", "rouge_l", "bertscore_f1")
+    gen = runs[1:]
+    seed_mean = {
+        m: [statistics.fmean(v) for v in zip(*(r["contract"][f"per_example_{m}"] for r in gen))] for m in metrics
+    }
+    comparisons = {
+        f"{args.generator}_minus_m1-a_{m}": paired_bootstrap(runs[0]["contract"][f"per_example_{m}"], seed_mean[m])
+        for m in metrics
+    }
+    table = [
+        {"candidate": r["candidate"], **{m: r["contract"][m] for m in metrics},
+         "schema_valid_rate": r["contract"]["schema_valid_rate"], "latency_p95_ms": r["latency_p95_ms"]}
+        for r in runs
+    ]
+    table.append(
+        {"candidate": f"{args.generator} mean of {len(gen)} seeds",
+         **{m: statistics.fmean(r["contract"][m] for r in gen) for m in metrics},
+         "schema_valid_rate": statistics.fmean(r["contract"]["schema_valid_rate"] for r in gen),
+         "latency_p95_ms": statistics.fmean(r["latency_p95_ms"] for r in gen)}
+    )
+    for run in runs:
+        for key in [k for k in run["contract"] if k.startswith("per_example_")]:
+            run.setdefault("per_example", {})[key] = run["contract"].pop(key)
+    summary = {
+        "provenance": provenance(),
+        "view": "contract (strict: invalid output scores as empty text)",
+        "split": args.split,
+        "split_verified_against_manifest": split_check,
+        "n_examples": len(rows),
+        "table": table,
+        "paired_bootstrap": comparisons,
+        "runs": [{k: v for k, v in r.items() if k != "per_example"} for r in runs],
+    }
+    stem = args.out / f"qmsum_{args.split}_{args.generator}"
+    Path(f"{stem}_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    Path(f"{stem}_per_example.json").write_text(
+        json.dumps({"example_ids": [row["id"] for row in rows], "runs": {r["candidate"]: r["per_example"] for r in runs}}),
+        encoding="utf-8",
+    )
+    Path(f"{stem}_table.md").write_text(markdown_table(summary), encoding="utf-8")
+    print(markdown_table(summary))
+    print(json.dumps(comparisons, indent=2))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", default="test", choices=["val", "test"])
     parser.add_argument("--seeds", default=",".join(map(str, SEEDS)))
     parser.add_argument("--max-examples", type=int, help="debug only; omit for the reported run")
     parser.add_argument("--skip-m1b", action="store_true")
+    parser.add_argument("--generator", choices=["m1-c", "m1-d"], help="contract-view run for a QLoRA generator")
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval" / "results" / "qmsum_aux")
     args = parser.parse_args(argv)
 
     split_check = verify_split(args.split)
     rows = load_rows(args.split)[: args.max_examples]
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.generator:
+        return generator_main(args, rows, split_check)
     from models.m1_catchup import bm25
 
     runs = [

@@ -79,3 +79,15 @@ class TestPairedBootstrap:
         result = paired_bootstrap(a, b, seed=42)
         assert abs(result["mean_diff"] - 1.0) < 1e-9
         assert result["ci95_low"] > 0.0
+
+
+def test_safe_projection_skips_malformed_items():
+    from eval.qmsum_aux_eval import safe_projection
+
+    output = {
+        "completed": [{"text": "  a   b "}, "not a dict", {"no_text": 1}],
+        "blocked": "not a list",
+        "decisions": [{"text": "c"}],
+    }
+    assert safe_projection(output) == "a b\nc"
+    assert safe_projection({"_raw_text": "garbage"}) == ""
