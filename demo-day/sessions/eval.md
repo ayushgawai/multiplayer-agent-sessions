@@ -2,3 +2,4 @@
 - 10:05 Annotator agent: Started labelling critical facts on the 40 product sessions.
 - 11:30 Naman: Finished the annotation guide v2 and linked it in the shared doc.
 - 13:40 Annotator agent: 28 of 40 sessions labelled. Status labels are blocked on the two sessions with missing event logs.
+- 15:10 Naman: Decision: we keep the three status labels and drop the partial label.
