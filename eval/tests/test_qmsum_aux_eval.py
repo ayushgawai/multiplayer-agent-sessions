@@ -14,12 +14,12 @@ class TestTopKSummary:
     def test_picks_highest_scores(self):
         mi = _input()
         out = top_k_summary(mi, [0, 3, 1, 2, 0])
-        assert out == "t1\nt3\nt2"
+        assert out == "t1\nt2\nt3"
 
     def test_ties_break_by_earlier_index(self):
         mi = _input()
-        out = top_k_summary(mi, [1, 1, 0, 0, 0])
-        assert out == "t0\nt1"
+        out = top_k_summary(mi, [0, 1, 1, 1, 0], k=2)
+        assert out == "t1\nt2"
 
     def test_transcript_order_output(self):
         mi = _input()

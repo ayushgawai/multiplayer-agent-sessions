@@ -41,7 +41,7 @@ def fill_template(model_input: M1Input, scores: list[float]) -> dict[str, Any]:
     from models.m1_catchup import bm25
 
     events = model_input.events
-    texts = [bm25.truncate_at_word(bm25.collapse_whitespace(event.text)) for event in events]
+    texts = [bm25.collapse_whitespace(event.text) for event in events]  # m1-a rules v1: full text
     candidates: dict[str, list[int]] = {category: [] for category in M1_CATEGORIES}
     for position, event in enumerate(events):
         category = bm25.classify_event(event)
