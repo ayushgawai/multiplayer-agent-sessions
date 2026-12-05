@@ -21,3 +21,14 @@ def test_unreachable_endpoint_returns_error_not_exception(monkeypatch):
     assert judge.model_id == "some-model"
     assert "secret-value" not in str(judge.model_settings)
     assert judge.model_settings["base_url"] == "127.0.0.1:9"
+
+
+def test_human_majority_vote_treats_nan_as_missing():
+    from models.baseline_mast.run_batch import human_majority_labels
+
+    raw = (
+        "[{'failure mode': '1.1 Disobey', 'annotator_1': True, 'annotator_2': False, 'annotator_3': True},"
+        " {'failure mode': '3.2 Verify', 'annotator_1': False, 'annotator_2': False, 'annotator_3': nan},"
+        " {'failure mode': '3.3 Check', 'annotator_1': True, 'annotator_2': False, 'annotator_3': nan}]"
+    )
+    assert human_majority_labels(raw) == {"1.1": True, "3.2": False, "3.3": None}

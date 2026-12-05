@@ -16,9 +16,11 @@ the runner and its tests need no credentials or network access.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from collections.abc import Iterable, Iterator, Sequence
@@ -233,6 +235,10 @@ def load_eval_records(
     }
 
     raw = json.loads(dataset_path.read_text(encoding="utf-8"))
+    if reference_type == "human_consensus":
+        records = load_human_consensus_records(raw, source)
+        _check_count(source, records)
+        return records
     records: list[EvalRecord] = []
     for row in raw:
         trace = row.get("trace") or {}
@@ -255,12 +261,63 @@ def load_eval_records(
             )
         )
 
+    _check_count(source, records)
+    return records
+
+
+def _check_count(source: dict[str, Any], records: list[EvalRecord]) -> None:
     expected = source.get("scorable_record_count")
     if expected is not None and len(records) != int(expected):
         raise ValueError(
             f"loaded {len(records)} records but manifest declares "
             f"scorable_record_count={expected}; refusing to run on a set that "
             f"does not match the frozen manifest"
+        )
+
+
+_CODE_RE = re.compile(r"^\s*(\d\.\d)\b")
+
+
+def human_majority_labels(annotations: str) -> dict[str, bool | None]:
+    """Manifest majority_vote_rule: 2 of 3 valid annotators decide; NaN is missing."""
+
+    rows = ast.literal_eval(re.sub(r"\bnan\b", "None", annotations))
+    labels: dict[str, bool | None] = {}
+    for row in rows:
+        match = _CODE_RE.match(str(row.get("failure mode", "")))
+        if match is None:
+            continue
+        votes = [v for k, v in row.items() if k.startswith("annotator_") and isinstance(v, bool)]
+        if sum(votes) >= 2:
+            labels[match.group(1)] = True
+        elif votes.count(False) >= 2:
+            labels[match.group(1)] = False
+        else:
+            labels[match.group(1)] = None
+    return labels
+
+
+def load_human_consensus_records(raw: list[dict[str, Any]], source: dict[str, Any]) -> list[EvalRecord]:
+    """The human-labelled file: only the manifest's annotation_round uses the current taxonomy."""
+
+    records: list[EvalRecord] = []
+    for row in raw:
+        if row.get("round") != source["annotation_round"]:
+            continue
+        trace_key = f"human_{row.get('mas_name', '')}_{row.get('benchmark_name', '')}"
+        trace_index = int(row["trace_id"])
+        records.append(
+            EvalRecord(
+                record_id=make_record_id(trace_key, trace_index),
+                trace_key=trace_key,
+                trace_index=trace_index,
+                framework=str(row.get("mas_name", "")),
+                llm_name="",
+                benchmark=str(row.get("benchmark_name", "")),
+                trajectory=str(row.get("trace", "")),
+                reference_labels=_as_reference_labels(human_majority_labels(str(row["annotations"]))),
+                reference_source="human_consensus",
+            )
         )
     return records
 
