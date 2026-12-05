@@ -1,1 +1,2 @@
 - 09:30 Ayush: Goal today: get the catch-up model live inside the product for the demo.
+- 10:20 Eval agent: Test run finished: m1-c beats BM25 on ROUGE-L by 2.81 points, averaged over three seeds.
