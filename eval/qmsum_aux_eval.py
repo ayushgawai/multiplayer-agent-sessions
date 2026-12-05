@@ -276,7 +276,9 @@ def evaluate_contract(
 
     import torch
 
-    torch.cuda.reset_peak_memory_stats()
+    cuda = torch.cuda.is_available()  # scoring from a full cache also runs on a CPU-only machine
+    if cuda:
+        torch.cuda.reset_peak_memory_stats()
     cached: dict[str, dict[str, Any]] = {}
     if cache is not None and cache.exists():
         for line in cache.read_text(encoding="utf-8").splitlines():
@@ -338,7 +340,7 @@ def evaluate_contract(
         },
         "latency_p50_ms": quantiles[49],
         "latency_p95_ms": quantiles[94],
-        "peak_vram_mb": torch.cuda.max_memory_allocated() / 2**20,
+        "peak_vram_mb": torch.cuda.max_memory_allocated() / 2**20 if cuda else None,
     }
 
 
