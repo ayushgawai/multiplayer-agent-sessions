@@ -24,7 +24,7 @@ from typing import Any
 
 from eval.contracts.m1 import M1Input, M1Output, validate_m1_pair
 
-SKIP_TYPES = {"doc_update", "join", "leave"}
+SKIP_TYPES = {"doc_update", "join", "leave", "rejected"}  # rejected = a write the service refused
 PAYLOAD_TEXT_KEYS = ("text", "thought", "output", "error", "summary", "reason", "message")
 _LOCK = threading.Lock()
 

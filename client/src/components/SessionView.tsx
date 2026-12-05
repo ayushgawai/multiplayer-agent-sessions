@@ -49,6 +49,17 @@ export function SessionView({ client, identity, onLeave }: Props): JSX.Element {
         </p>
       )}
 
+      {identity.catchupSummary && (
+        <section className="card">
+          <h2>While you were away (catch-up on join)</h2>
+          <ul className="small">
+            {identity.catchupSummary.split("\n").map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <CatchMeUp sessionId={identity.sessionId} events={feed.events} />
 
       <DocumentEditor client={client} identity={identity} />

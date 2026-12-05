@@ -48,6 +48,7 @@ export function Lobby({ client, onJoined }: Props): JSX.Element {
           participantId: res.participant_id,
           displayName,
           role,
+          catchupSummary: res.catchup_summary ?? null,
         }),
       )
       .catch((err: unknown) => setError(errorMessage(err)))

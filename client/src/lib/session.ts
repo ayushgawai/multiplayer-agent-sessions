@@ -7,6 +7,8 @@ export interface Identity {
   participantId: string;
   displayName: string;
   role: ParticipantRole;
+  /** Catch-up the session service returned on join (M1 model), if any. */
+  catchupSummary?: string | null;
 }
 
 export const ROLES: readonly ParticipantRole[] = [
