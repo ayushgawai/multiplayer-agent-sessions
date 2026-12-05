@@ -9,11 +9,11 @@ decisions, and pending actions, with evidence IDs on every claim.
 | ID | Model | Mode | Status |
 |---|---|---|---|
 | `m1-a` | BM25 ranker plus fixed template | Classical CPU | Implemented on `main` via DAT-58 / PR #26; smoke-only integration run passed 3/3 schema-valid examples; no reportable evaluation |
-| `m1-b` | ModernBERT-base selector plus fixed template | Full fine-tune | Candidate code remains off `main`; 40-step GPU feasibility smoke passed; no reportable training or evaluation |
-| `m1-c` | Phi-4-mini-instruct | 4-bit QLoRA | Candidate code remains off `main`; first feasibility run stopped after 2/15 steps and needs diagnosis |
-| `m1-d` | Qwen3.5-4B | 4-bit QLoRA | Candidate code remains off `main`; feasibility run not started |
+| `m1-b` | ModernBERT-base selector plus fixed template | Full fine-tune | Trained on QMSum, 3 seeds (PR #93). QMSum test (281 queries): ROUGE-1 +1.24 and ROUGE-2 +1.00 over BM25 (95% CIs exclude 0); ROUGE-L 17.24 vs 16.88 and BERTScore are ties; 100% contract-valid. See `docs/reports/M1_first_model_results.md` |
+| `m1-c` | Phi-4-mini-instruct | 4-bit QLoRA | Candidate code in PR #93; first feasibility run stopped after 2/15 steps and needs diagnosis |
+| `m1-d` | Qwen3.5-4B | 4-bit QLoRA | Candidate code in PR #93; feasibility run not started |
 
-No final candidate has been evaluated or selected. Promotion requires the hard safety gates,
+m1-b is the first trained candidate, evaluated on the QMSum test split (auxiliary evidence). No candidate has been selected. Promotion requires the hard safety gates,
 three seeds, and ranking policy in `eval/configs/m1-contract.yaml`.
 
 ## Current evidence and limitations

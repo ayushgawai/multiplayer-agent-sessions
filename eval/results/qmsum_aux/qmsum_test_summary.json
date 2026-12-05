@@ -1,0 +1,199 @@
+{
+  "provenance": {
+    "git_sha": "12513b562a9750aa25af1224e01c03218e3dbc1d",
+    "git_tracked_changes": true,
+    "dataset": "data/splits/m1_v1/test.jsonl",
+    "dataset_manifest_sha256": "c7d2a2ed655ea2edc9eb576756f1b48bfcfd9a0f097b2700e215b09fc776787c",
+    "top_k": 3,
+    "bertscore": {
+      "model_type": "FacebookAI/roberta-large",
+      "contract_revision": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+      "num_layers": 17
+    },
+    "loaded_bertscore_snapshot": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+    "rouge": "ADR-004 m1_rouge_macro_v1",
+    "protocol": "qmsum_auxiliary (not the ADR-005 session_test selection run)"
+  },
+  "split": "test",
+  "split_verified_against_manifest": {
+    "split_sha256": "64d89302edbcbbe047d06932fde53108b4cea5c4e7a0df7dd1355e96174f2a71",
+    "manifest_count": 281
+  },
+  "n_examples": 281,
+  "table": [
+    {
+      "candidate": "lead-3",
+      "rouge_1": 21.874387139167272,
+      "rouge_2": 7.11032100069849,
+      "rouge_l": 14.847810736521586,
+      "bertscore_f1": 0.8256303835593933,
+      "schema_valid_rate": "n/a",
+      "latency_p95_ms": 0.07883980870246887
+    },
+    {
+      "candidate": "m1-a (BM25)",
+      "rouge_1": 24.658863597531372,
+      "rouge_2": 8.256500023716752,
+      "rouge_l": 16.880656941453722,
+      "bertscore_f1": 0.8290969341250926,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 10.916189895942807
+    },
+    {
+      "candidate": "m1-b (ModernBERT) seed 13",
+      "rouge_1": 25.790588261921496,
+      "rouge_2": 9.225288485686312,
+      "rouge_l": 17.095202686566434,
+      "bertscore_f1": 0.8279468985639009,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 866.0080897156149
+    },
+    {
+      "candidate": "m1-b (ModernBERT) seed 29",
+      "rouge_1": 25.891591019625046,
+      "rouge_2": 9.222139370240445,
+      "rouge_l": 17.259765259902277,
+      "bertscore_f1": 0.8285405714316725,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 862.9013902042061
+    },
+    {
+      "candidate": "m1-b (ModernBERT) seed 47",
+      "rouge_1": 26.025101450365188,
+      "rouge_2": 9.313791534036415,
+      "rouge_l": 17.36576841271611,
+      "bertscore_f1": 0.8284932400408165,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 859.6413800492883
+    },
+    {
+      "candidate": "m1-b (ModernBERT) mean of 3 seeds",
+      "rouge_1": 25.902426910637246,
+      "rouge_1_seed_sd": 0.09604572275407115,
+      "rouge_2": 9.253739796654392,
+      "rouge_2_seed_sd": 0.04248244817154959,
+      "rouge_l": 17.240245453061608,
+      "rouge_l_seed_sd": 0.1113170253107411,
+      "bertscore_f1": 0.8283269033454633,
+      "bertscore_f1_seed_sd": 0.00026939783548721386,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 862.8502866563698
+    }
+  ],
+  "paired_bootstrap": {
+    "m1-b_minus_m1-a_rouge_1": {
+      "mean_diff": 1.2435633131058705,
+      "ci95_low": 0.4304997253896398,
+      "ci95_high": 2.141483194119064,
+      "share_resamples_above_zero": 0.9975
+    },
+    "m1-b_minus_m1-a_rouge_2": {
+      "mean_diff": 0.9972397729376382,
+      "ci95_low": 0.49397123555281175,
+      "ci95_high": 1.5759944240436827,
+      "share_resamples_above_zero": 1.0
+    },
+    "m1-b_minus_m1-a_rouge_l": {
+      "mean_diff": 0.3595885116078874,
+      "ci95_low": -0.2125857655688189,
+      "ci95_high": 1.024424484798262,
+      "share_resamples_above_zero": 0.8745
+    },
+    "m1-b_minus_m1-a_bertscore_f1": {
+      "mean_diff": -0.0007700307796292734,
+      "ci95_low": -0.002300511122032701,
+      "ci95_high": 0.0008606654044996385,
+      "share_resamples_above_zero": 0.2015
+    }
+  },
+  "runs": [
+    {
+      "candidate": "lead-3",
+      "n_examples": 281,
+      "selection": {
+        "rouge_1": 21.874387139167272,
+        "rouge_2": 7.11032100069849,
+        "rouge_l": 14.847810736521586,
+        "bertscore_f1": 0.8256303835593933
+      },
+      "latency_p50_ms": 0.0056996941566467285,
+      "latency_p95_ms": 0.07883980870246887,
+      "peak_vram_mb": 2452.86865234375
+    },
+    {
+      "candidate": "m1-a (BM25)",
+      "n_examples": 281,
+      "selection": {
+        "rouge_1": 24.658863597531372,
+        "rouge_2": 8.256500023716752,
+        "rouge_l": 16.880656941453722,
+        "bertscore_f1": 0.8290969341250926
+      },
+      "latency_p50_ms": 0.6136000156402588,
+      "latency_p95_ms": 10.916189895942807,
+      "peak_vram_mb": 2452.86865234375,
+      "contract": {
+        "schema_valid_rate": 1.0,
+        "rouge_l": 16.389184940889432,
+        "first_errors": []
+      }
+    },
+    {
+      "candidate": "m1-b (ModernBERT) seed 13",
+      "n_examples": 281,
+      "selection": {
+        "rouge_1": 25.790588261921496,
+        "rouge_2": 9.225288485686312,
+        "rouge_l": 17.095202686566434,
+        "bertscore_f1": 0.8279468985639009
+      },
+      "latency_p50_ms": 63.212699722498655,
+      "latency_p95_ms": 866.0080897156149,
+      "peak_vram_mb": 3029.81640625,
+      "contract": {
+        "schema_valid_rate": 1.0,
+        "rouge_l": 16.527209971216642,
+        "first_errors": []
+      },
+      "checkpoint": "checkpoints/m1-b/seed-13/step-3324"
+    },
+    {
+      "candidate": "m1-b (ModernBERT) seed 29",
+      "n_examples": 281,
+      "selection": {
+        "rouge_1": 25.891591019625046,
+        "rouge_2": 9.222139370240445,
+        "rouge_l": 17.259765259902277,
+        "bertscore_f1": 0.8285405714316725
+      },
+      "latency_p50_ms": 64.86940011382103,
+      "latency_p95_ms": 862.9013902042061,
+      "peak_vram_mb": 3029.81640625,
+      "contract": {
+        "schema_valid_rate": 1.0,
+        "rouge_l": 16.550570587377006,
+        "first_errors": []
+      },
+      "checkpoint": "checkpoints/m1-b/seed-29/step-3324"
+    },
+    {
+      "candidate": "m1-b (ModernBERT) seed 47",
+      "n_examples": 281,
+      "selection": {
+        "rouge_1": 26.025101450365188,
+        "rouge_2": 9.313791534036415,
+        "rouge_l": 17.36576841271611,
+        "bertscore_f1": 0.8284932400408165
+      },
+      "latency_p50_ms": 65.32940035685897,
+      "latency_p95_ms": 859.6413800492883,
+      "peak_vram_mb": 3029.81640625,
+      "contract": {
+        "schema_valid_rate": 1.0,
+        "rouge_l": 16.591046996274375,
+        "first_errors": []
+      },
+      "checkpoint": "checkpoints/m1-b/seed-47/step-3324"
+    }
+  ]
+}

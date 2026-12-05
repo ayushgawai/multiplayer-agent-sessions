@@ -1,0 +1,106 @@
+# M1 first model: ModernBERT selector (m1-b) on QMSum
+
+Final report section 4.5 (First Model Implementation). Branch `m1-b-train-eval`, PR #93.
+
+## What the model does
+
+Model 1 writes a catch-up for someone who joins a session late. Every claim must cite the
+session events that support it (contract `m1-input-v1` to `m1-output-v1`, ADR-005).
+
+m1-b is an extractive selector. A ModernBERT-base cross-encoder (`answerdotai/ModernBERT-base`,
+revision `8949b909`) scores each (query, event) pair for relevance. The highest-scoring events
+fill M1-A's fixed template (same keyword status rules, same three-claims-per-category limit), so
+every claim is an event's own text and cites exactly that event. It cannot invent a claim. The
+only thing it learns is which events matter for the query.
+
+## Training
+
+| Setting | Value |
+|---|---|
+| Data | QMSum `m1_v1` train split: 1,257 queries, 144,838 (query, span) pairs |
+| Labels | Weak relevance: a span is positive if it is among the 3 spans sharing the most content words with the reference summary, and shares at least 2. Training-only, never used as evidence labels |
+| Class balance | Positives are 2.7% of pairs. Training keeps every positive and samples 4 negatives per positive with the run seed |
+| Optimisation | 3 epochs, effective batch 16, learning rate 2e-5, 6% warmup, AdamW, bf16 |
+| Input length | 512 tokens per (query, span) pair. Spans average 18 words; 0.04% exceed 512 words |
+| Seeds | 13, 29, 47 (ADR-005), each a full independent run |
+| Hardware | RTX 5080 Laptop GPU, 16 GB |
+
+Two settings changed before any test result existed. Negative sampling cut one epoch from
+~145k to ~20k pairs, so three seeds fit in an evening. `max_seq_len` went from 4,096 to 512,
+because long padded batches overflowed the 16 GB card into system memory and slowed training
+five-fold.
+
+## Evaluation protocol
+
+QMSum test split `m1_v1/test.jsonl`: 281 queries from held-out meetings. The script verifies the
+split against `MANIFEST.json` before scoring and is `eval/qmsum_aux_eval.py`.
+
+* **Selection view.** Each candidate scores every span. The top 3 spans, in transcript order,
+  form the summary (3 spans average ~53 words; references average ~65). Metrics: ROUGE-1/2/L
+  per ADR-004, and BERTScore-F1 with the ADR-005 settings (roberta-large, layer 17, no IDF, no
+  baseline rescaling).
+* **Contract view.** The candidate's full `m1-output-v1` output, validated with
+  `validate_m1_pair`: the schema-valid rate.
+* **Baselines.** Lead-3 (first three spans) and m1-a BM25, the parameter-free control.
+* **Uncertainty.** m1-b is reported per seed and as a mean. A paired bootstrap over the 281
+  test queries (2,000 resamples) gives a 95% CI for m1-b minus m1-a.
+
+QMSum has no critical facts, status labels or human edits, so this is not the ADR-005 winner
+selection. That still runs on the annotated session split. These results show that the trained
+model ranks evidence better than the control on held-out meetings.
+
+## Results
+
+QMSum test split, 281 queries. ROUGE is F1 on a 0–100 scale. Files are in `eval/results/qmsum_aux/`.
+
+| Candidate | ROUGE-1 | ROUGE-2 | ROUGE-L | BERTScore-F1 | Contract valid | Latency p95 (ms) |
+|---|---|---|---|---|---|---|
+| Lead-3 | 21.87 | 7.11 | 14.85 | 0.8256 | n/a | 0.1 |
+| m1-a (BM25) | 24.66 | 8.26 | 16.88 | **0.8291** | 100% | 10.9 |
+| m1-b seed 13 | 25.79 | 9.23 | 17.10 | 0.8279 | 100% | 866.0 |
+| m1-b seed 29 | 25.89 | 9.22 | 17.26 | 0.8285 | 100% | 862.9 |
+| m1-b seed 47 | 26.03 | 9.31 | 17.37 | 0.8285 | 100% | 859.6 |
+| **m1-b (mean of 3 seeds)** | **25.90** | **9.25** | **17.24** | 0.8283 | **100%** | 862.9 |
+
+Paired bootstrap, m1-b (mean of 3 seeds) minus m1-a, 2,000 resamples over the 281 queries:
+
+| Metric | Difference | 95% CI | Resamples above zero |
+|---|---|---|---|
+| ROUGE-1 | +1.24 | [+0.43, +2.14] | 99.8% |
+| ROUGE-2 | +1.00 | [+0.49, +1.58] | 100% |
+| ROUGE-L | +0.36 | [−0.21, +1.02] | 87.5% |
+| BERTScore-F1 | −0.0008 | [−0.0023, +0.0009] | 20.2% |
+
+**What this shows**
+
+* m1-b beats Lead-3 on every metric, and beats BM25 on ROUGE-1 and ROUGE-2. Both CIs exclude
+  zero. The trained selector finds spans that share more of the reference's words and word pairs.
+* ROUGE-L is +0.36 in favour of m1-b, but the CI includes zero. BERTScore is a tie (difference
+  under 0.001). On the ADR-005 ranking metric (ROUGE-L, 1.0-point margin), m1-b and BM25 tie on
+  QMSum.
+* The three seeds differ by at most 0.27 ROUGE-L and 0.24 ROUGE-1, so training is stable.
+* Every output from both models passes `validate_m1_pair`: 100% contract-valid, every claim cited.
+* m1-b costs about 80 times more latency than BM25 (863 ms vs 11 ms p95 per query, on the GPU).
+  ADR-005 breaks a quality tie by latency p95, so on QMSum alone BM25 would rank first. Whether
+  m1-b's ROUGE-1/2 gain carries over to critical-fact recall is the question `session_test` answers.
+
+**Provenance.** Git commit `12513b5`. The split hash matches `MANIFEST.json` (281 rows). The
+loaded BERTScore snapshot is the contract revision `722cf37b`. The three checkpoints are in
+`checkpoints/m1-b/seed-{13,29,47}/step-3324`. The training summaries are in
+`eval/results/m1-b-training/`.
+
+## Limitations
+
+* QMSum references are free-text meeting summaries, not catch-ups. They have no critical facts,
+  status labels or citations, so these results measure evidence ranking only. They do not
+  measure catch-up quality.
+* Training labels are weak lexical-overlap labels. Part of m1-b's ROUGE-1/2 gain may come from
+  learning that same overlap signal.
+* The ADR-005 winner selection (critical-fact recall, citation validity, status accuracy) needs
+  the annotated `session_test` split. m1-c and m1-d (QLoRA generators) are not trained yet.
+
+## Next steps
+
+1. Run m1-a and m1-b on `session_test` once annotation is done, and apply the ADR-005 ranking.
+2. Train m1-c and m1-d with the same seeds and add them to this table.
+3. To reduce latency, score only the BM25 top-k spans with the cross-encoder (re-ranking).
