@@ -43,6 +43,7 @@ SPLIT_DIR = REPO_ROOT / "data" / "splits" / "m1_v1"
 TOP_K = 3
 SEEDS = (13, 29, 47)
 BOOTSTRAP_SAMPLES = 2000
+GEN_BATCH = 8  # generator rows per generate() call
 BERTSCORE = {
     "model_type": "FacebookAI/roberta-large",
     # Contract revision. bert-score 0.3.13 has no revision argument; the run records the
@@ -282,6 +283,20 @@ def evaluate_contract(
             if line.strip():
                 record = json.loads(line)
                 cached[record["id"]] = record
+    batch = getattr(getattr(predictor, "__self__", None), "predict_batch", None)
+    if batch is not None and cache is not None:
+        # Generate the uncached rows in batches; latency is the batch time divided by its size.
+        pending = [r for r in rows if r["id"] not in cached]
+        for start in range(0, len(pending), GEN_BATCH):
+            chunk = pending[start : start + GEN_BATCH]
+            started = time.perf_counter()
+            outputs = batch([qmsum_row_to_m1_input(r) for r in chunk])
+            latency = (time.perf_counter() - started) * 1000 / len(chunk)
+            with cache.open("a", encoding="utf-8") as handle:
+                for r, output in zip(chunk, outputs, strict=True):
+                    record = {"id": r["id"], "output": output, "latency_ms": latency, "batch": len(chunk)}
+                    cached[r["id"]] = record
+                    handle.write(json.dumps(record) + "\n")
     strict, lenient, latencies, errors = [], [], [], []
     for row in rows:
         model_input = qmsum_row_to_m1_input(row)

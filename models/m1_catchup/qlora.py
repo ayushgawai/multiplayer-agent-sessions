@@ -239,6 +239,36 @@ class Generator:
         self.last_raw_text = self.tokenizer.decode(new_tokens, skip_special_tokens=True)
         return parse_generation(self.last_raw_text, model_input.example_id, self.candidate_id)
 
+    def predict_batch(self, model_inputs: list[M1Input]) -> list[dict[str, Any]]:
+        """Greedy generation for several inputs at once (left padding). Same prompts as ``predict``.
+
+        Decoding is memory-bound, so a batch of 8 costs little more wall time than one example.
+        Padded batched greedy decoding can differ from single-example decoding in rare ties.
+        """
+
+        import torch
+
+        budget = self.max_len - MAX_NEW_TOKENS - TEMPLATE_OVERHEAD
+        prompts = [
+            _chat(self.tokenizer, build_prompt(self.tokenizer, m, budget)[0], add_generation_prompt=True)
+            for m in model_inputs
+        ]
+        side = self.tokenizer.padding_side
+        self.tokenizer.padding_side = "left"
+        try:
+            encoded = self.tokenizer(prompts, add_special_tokens=False, padding=True, return_tensors="pt").to("cuda")
+        finally:
+            self.tokenizer.padding_side = side
+        with torch.no_grad():
+            generated = self.model.generate(
+                **encoded,
+                max_new_tokens=MAX_NEW_TOKENS,
+                do_sample=False,
+                pad_token_id=self.tokenizer.pad_token_id,
+            )
+        texts = self.tokenizer.batch_decode(generated[:, encoded["input_ids"].shape[1] :], skip_special_tokens=True)
+        return [parse_generation(t, m.example_id, self.candidate_id) for t, m in zip(texts, model_inputs, strict=True)]
+
 
 def predict_validation(
     config: dict[str, Any], seed: int, *, n: int, max_seq_len: int | None = None
