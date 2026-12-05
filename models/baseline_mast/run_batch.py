@@ -619,6 +619,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--judge-model", help="MAST 02 adapter model id (Anthropic Messages API).")
     parser.add_argument("--judge-key-env", default="ANTHROPIC_API_KEY", help="Env var holding the key.")
     parser.add_argument("--judge-base-url-env", default=None, help="Env var holding the endpoint URL.")
+    parser.add_argument(
+        "--judge-max-tokens", type=int, default=16000, help="Reply budget, including any reasoning."
+    )
     return parser
 
 
@@ -649,7 +652,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from models.baseline_mast.judges import AnthropicJudge
 
         judge = AnthropicJudge(
-            args.judge_model, api_key_env=args.judge_key_env, base_url_env=args.judge_base_url_env
+            args.judge_model,
+            api_key_env=args.judge_key_env,
+            base_url_env=args.judge_base_url_env,
+            max_tokens=args.judge_max_tokens,
         )
     runner = BatchRunner(
         judge=judge,
