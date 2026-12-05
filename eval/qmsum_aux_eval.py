@@ -158,6 +158,8 @@ def evaluate(
             "rouge_2": rouge["rouge_2"],
             "rouge_l": rouge["rouge_l"],
             "bertscore_f1": bs_mean,
+            "per_example_rouge_1": [s["rouge_1"]["f1"] for s in rouge["per_sample"]],
+            "per_example_rouge_2": [s["rouge_2"]["f1"] for s in rouge["per_sample"]],
             "per_example_rouge_l": [s["rouge_l"]["f1"] for s in rouge["per_sample"]],
             "per_example_bertscore_f1": bs_values,
         },
@@ -226,8 +228,8 @@ def loaded_snapshot(repo: str) -> str | None:
 
 def strip_per_example(result: dict[str, Any]) -> dict[str, Any]:
     out = json.loads(json.dumps(result))
-    out["selection"].pop("per_example_rouge_l", None)
-    out["selection"].pop("per_example_bertscore_f1", None)
+    for key in [k for k in out["selection"] if k.startswith("per_example_")]:
+        out["selection"].pop(key)
     return out
 
 
@@ -295,7 +297,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         mean_row["latency_p95_ms"] = statistics.fmean(r["latency_p95_ms"] for r in m1b)
         table.append(mean_row)
         bm25_run = runs[1]["selection"]
-        for metric in ("rouge_l", "bertscore_f1"):
+        for metric in ("rouge_1", "rouge_2", "rouge_l", "bertscore_f1"):
             key = f"per_example_{metric}"
             seed_mean = [statistics.fmean(vals) for vals in zip(*(r["selection"][key] for r in m1b))]
             comparisons[f"m1-b_minus_m1-a_{metric}"] = paired_bootstrap(bm25_run[key], seed_mean)
@@ -314,7 +316,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         json.dumps(
             {
                 "example_ids": [row["id"] for row in rows],
-                "runs": {r["candidate"]: r["selection"]["per_example_rouge_l"] for r in runs},
+                "runs": {
+                    r["candidate"]: {k: v for k, v in r["selection"].items() if k.startswith("per_example_")}
+                    for r in runs
+                },
             }
         ),
         encoding="utf-8",
