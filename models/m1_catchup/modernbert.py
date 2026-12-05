@@ -29,6 +29,10 @@ from models.m1_catchup.candidates import (
 
 CANDIDATE_ID = "m1-b"
 SCORE_BATCH = 64
+# Weak positives are ~2.7% of QMSum (query, span) pairs. Training keeps every positive and a
+# seeded sample of NEG_PER_POS negatives per positive: it balances the classes and cuts one
+# epoch from ~145k pairs to ~20k, so three seeds train in hours, not a day.
+NEG_PER_POS = 4
 
 
 def fill_template(model_input: M1Input, scores: list[float]) -> dict[str, Any]:
@@ -69,6 +73,20 @@ def fill_template(model_input: M1Input, scores: list[float]) -> dict[str, Any]:
     return output
 
 
+def sample_pairs(
+    positives: list[dict[str, Any]], negatives: list[dict[str, Any]], seed: int
+) -> list[dict[str, Any]]:
+    """All positives plus a seeded sample of ``NEG_PER_POS`` negatives each, shuffled."""
+
+    import random
+
+    rng = random.Random(seed)
+    keep = min(len(negatives), NEG_PER_POS * len(positives))
+    pairs = positives + rng.sample(negatives, keep)
+    rng.shuffle(pairs)
+    return pairs
+
+
 def _tokenizer(config: dict[str, Any]) -> Any:
     from transformers import AutoTokenizer
 
@@ -90,7 +108,8 @@ def train(
     max_len = max_seq_len or int(config["train"]["max_seq_len"])
     tokenizer = _tokenizer(config)
     rows = load_qmsum(REPO_ROOT / config["split"], "train")[:max_train_examples]
-    pairs = []
+    positives_pairs: list[dict[str, Any]] = []
+    negative_pairs: list[dict[str, Any]] = []
     for row in rows:
         model_input = qmsum_row_to_m1_input(row)
         labels = weak_relevance_labels(
@@ -100,7 +119,8 @@ def train(
             encoded = tokenizer(
                 model_input.query, event.text, truncation="only_second", max_length=max_len
             )
-            pairs.append({**encoded, "labels": label})
+            (positives_pairs if label else negative_pairs).append({**encoded, "labels": label})
+    pairs = sample_pairs(positives_pairs, negative_pairs, seed)
     model = AutoModelForSequenceClassification.from_pretrained(
         config["model"]["repo"], revision=config["model"]["revision"], num_labels=2
     )
@@ -122,6 +142,8 @@ def train(
         "max_seq_len": max_len,
         "train_rows": len(rows),
         "train_pairs": len(pairs),
+        "candidate_pairs": len(positives_pairs) + len(negative_pairs),
+        "neg_per_pos": NEG_PER_POS,
         "weak_positive_pairs": positives,
     }
 
