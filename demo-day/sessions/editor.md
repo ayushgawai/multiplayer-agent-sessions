@@ -1,2 +1,3 @@
 - 09:45 Manav: Merge agent, review the two competing edits to the README intro and pick one.
 - 10:40 Merge agent: Merged the proposals: kept Manav's intro and Shriram's install steps.
+- 13:00 Manav: Updated the live-cursor colours so every teammate has their own.
