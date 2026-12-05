@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presenter · Team Meeting 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,650&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #e7eef2; --muted: #9aafbf; --bg: #101820; --panel: #1a2733; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: Sora, sans-serif; }
+  body { display: grid; grid-template-columns: 1.3fr 0.9fr; height: 100vh; }
+  .preview { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
+  iframe { width: 100%; height: 100%; border: 0; background: #e7eef2; }
+  .bar, .soon { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; }
+  button {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid #314556;
+    border-radius: 999px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  button:focus-visible { outline: 2px solid #8fd0b4; }
+  .notes { padding: 22px 22px 28px; overflow: auto; background: var(--panel); }
+  h1 { font-family: Newsreader, serif; font-weight: 650; font-size: 28px; margin: 0 0 8px; }
+  #note { font-size: 18px; line-height: 1.45; }
+  .soon { color: var(--muted); font-size: 14px; border-top: 1px solid #314556; }
+  a { color: #8fd0b4; }
+  @media (max-width: 800px) {
+  body { grid-template-columns: 1fr; grid-template-rows: minmax(240px, 42vh) minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+  <div class="preview">
+    <div class="bar">
+      <button id="prev" type="button">Previous</button>
+      <span id="count">1 / 10</span>
+      <button id="nextbtn" type="button">Next</button>
+    </div>
+    <iframe id="room" title="Audience deck" src="index.html?embed=1"></iframe>
+    <div class="soon">Next: <span id="next"></span></div>
+  </div>
+  <aside class="notes">
+    <h1>Say this</h1>
+    <p id="note"></p>
+    <p class="soon">Arrow keys move both this view and any other window open on <a href="index.html">index.html</a>. The ISA walkthrough is <a href="isa.html">isa.html</a>.</p>
+  </aside>
+  <script src="meeting.js"></script>
+</body>
+</html>

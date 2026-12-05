@@ -89,6 +89,58 @@ loaded BERTScore snapshot is the contract revision `722cf37b`. The three checkpo
 `checkpoints/m1-b/seed-{13,29,47}/step-3324`. The training summaries are in
 `eval/results/m1-b-training/`.
 
+## Generative candidate m1-c (Phi-4-mini QLoRA)
+
+m1-c writes the catch-up itself, as `m1-output-v1` JSON with a citation on every claim.
+
+**Training.** QLoRA (4-bit NF4, r 16), 3 epochs, 237 steps per seed, max 1,024 tokens. Each seed
+took about 58 minutes, with 7.9 GB peak VRAM. Training loss went from 1.54 to 0.91, averaged over
+3 seeds. The 1,024-token cap was set before any test result: at 4,096 tokens a step took about
+5 minutes because VRAM spilled into system memory. The cap is one of the context lengths in the
+planned ablation. 542 of 1,255 training examples were truncated to fit it.
+
+**Evaluation.** Strict contract view on the same 281 test queries. An output that fails the
+contract (unparseable JSON, a duplicate claim, an unknown citation) scores as empty text. BM25 is
+scored on its own full structured catch-up, the same view. Seed 13 results; the other seeds are
+still running:
+
+| Candidate | ROUGE-1 | ROUGE-2 | ROUGE-L | BERTScore-F1 | Valid |
+|---|---|---|---|---|---|
+| m1-a (BM25) | 24.26 | 8.25 | 16.39 | 0.8274 | 100% |
+| m1-c seed 13 | **27.11** | **9.80** | **19.58** | 0.6767 | 77% |
+
+Paired bootstrap, m1-c minus BM25:
+
+| Metric | Difference | 95% CI |
+|---|---|---|
+| ROUGE-1 | +2.86 | [+0.73, +4.90] |
+| ROUGE-2 | +1.56 | [+0.20, +2.88] |
+| ROUGE-L | +3.19 | [+1.55, +4.81] |
+
+All three intervals exclude zero, ROUGE-L included. m1-b's ROUGE-L gain did not reach
+significance.
+
+**Why BERTScore is lower.** Every invalid output scores 0. On the 217 valid outputs (77%), m1-c
+scores BERTScore 0.876 against BM25's 0.829 on the same queries. On those queries, ROUGE-1 is
+35.1 vs 24.8 and ROUGE-L is 25.4 vs 17.1.
+
+**Failure modes.**
+* 42 outputs repeat a claim.
+* 22 are not parseable JSON, mostly because they were cut off at the 768-token generation limit.
+
+**Caveat: faithfulness.** The contract checks that every cited event exists. It does not check
+that the event supports the claim. In the explorer's showcase meeting, m1-c's claim "the
+prototype was not attractive enough" cites an event that does not say this. m1-b cannot make this
+error, because each of its claims is an event's own text. Claim-level support is what the
+annotated session split measures (unsupported-claim rate). So on QMSum, m1-c gives the better
+summaries and m1-b gives the safer catch-ups.
+
+**Latency.** p95 is 13.5 s per query, amortized over batches of 8 on the GPU, against 0.9 s for
+m1-b and 11 ms for BM25.
+
+m1-d (Qwen3.5-4B QLoRA) is trained on 3 seeds (237 steps each, about 2.8 h per seed, 8.9 GB peak).
+Its test evaluation is running.
+
 ## System integration and live demo
 
 The trained model runs inside the platform, not only in the evaluation script (PR #97).

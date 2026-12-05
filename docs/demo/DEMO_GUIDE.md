@@ -56,6 +56,9 @@ Safe to claim:
 * All of m1-b's outputs are valid and every claim is cited.
 * Results are stable across 3 seeds.
 * The whole product loop runs: session, then join, then model catch-up, then cited claims.
+* On seed 13, the m1-c generator beats BM25 on ROUGE-1, ROUGE-2 and ROUGE-L, and all three 95%
+  CIs exclude zero. ROUGE-L is +3.19, from 19.58 vs 16.39. This uses strict scoring, where an
+  invalid output counts as empty.
 
 Say plainly:
 * The ROUGE-L and BERTScore differences against BM25 are within noise.
@@ -65,6 +68,11 @@ Say plainly:
   recall, citation validity, status accuracy) runs on the annotated product-session split.
 * The MAST numbers are a pipeline pilot with a substitute judge. They are not a reproduction of
   the paper's o1 result.
+* 23% of m1-c's outputs are invalid, mostly from repeated claims or JSON cut off at the token
+  limit. A generator can also cite a real event that does not support its claim: see the
+  showcase meeting, where "not attractive enough" cites span #1. m1-b cannot make that error,
+  because its claims are verbatim event text. So m1-c gives the better summaries and m1-b gives
+  the safer catch-ups.
 
 ## Likely questions
 
