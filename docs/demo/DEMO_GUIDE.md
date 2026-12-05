@@ -28,6 +28,10 @@ evaluation outputs.
 
 Terminal-only fallback, if the browser misbehaves: `python scripts/demo_cli.py --live`.
 
+Slides: `docs/slides/T4-Model1-Demo.pptx` (8 slides, speaker notes with script and Q&A), or open
+`docs/presentation-m1/presenter.html` for the presenter view. Rebuild after a number changes with
+`python docs/presentation-m1/build.py`.
+
 ## Five-minute talk track
 
 1. **Live session** (`#session`). Join with the printed id and code as "Late joiner". The
@@ -92,6 +96,7 @@ Say plainly:
 * Backend: `serving/adapters/m1.py` (live models), `serving/demo.py` (demo API),
   `session-service/app/routes/sessions.py` (catch-up on join)
 * Frontend: `client/src/components/demo/`, `client/src/components/CatchMeUp.tsx`
+* Slides: `docs/presentation-m1/`, `docs/slides/T4-Model1-Demo.pptx`
 * Scripts: `scripts/demo.sh`, `scripts/demo_cli.py`, `scripts/seed_demo_session.py`,
   `scripts/export_m1b_outputs.py`
 * Results: `eval/results/qmsum_aux/`, `eval/results/demo/`, `eval/results/m1-*-training/`
