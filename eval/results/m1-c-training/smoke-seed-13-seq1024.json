@@ -1,0 +1,56 @@
+{
+  "first_run": {
+    "resumed_from": null,
+    "global_step": 7,
+    "loss_first": 1.667917251586914,
+    "loss_last": 1.1145343780517578,
+    "train_runtime_s": 100.8,
+    "train_samples_per_second": 1.115,
+    "peak_vram_mb": 8058.4,
+    "latest_checkpoint": "checkpoints/m1-c/seed-13/step-7",
+    "model_class": "Phi3ForCausalLM",
+    "max_seq_len": 1024,
+    "train_rows": 64,
+    "train_examples": 64,
+    "seq_len_mean": 896.2,
+    "seq_len_max": 1024,
+    "examples_at_max_seq_len": 27,
+    "trainable_params": 23068672,
+    "total_params": 3859090432
+  },
+  "resumed_run": {
+    "resumed_from": "checkpoints/m1-c/seed-13/step-7",
+    "global_step": 15,
+    "loss_first": 1.667917251586914,
+    "loss_last": 1.0638315677642822,
+    "train_runtime_s": 120.0,
+    "train_samples_per_second": 1.074,
+    "peak_vram_mb": 10428.1,
+    "latest_checkpoint": "checkpoints/m1-c/seed-13/step-15",
+    "model_class": "Phi3ForCausalLM",
+    "max_seq_len": 1024,
+    "train_rows": 64,
+    "train_examples": 64,
+    "seq_len_mean": 896.2,
+    "seq_len_max": 1024,
+    "examples_at_max_seq_len": 27,
+    "trainable_params": 23068672,
+    "total_params": 3859090432
+  },
+  "inference": {
+    "checkpoint": "checkpoints/m1-c/seed-13/step-15",
+    "examples": 10,
+    "valid_m1_output_v1": 3,
+    "errors": [
+      "output references unknown source_event_ids: ['qmsum_val_22_s0']",
+      "output contains duplicate claims: ['the remote control design should be simple and functional, with only the necessary buttons.']",
+      "output references unknown source_event_ids: ['qmsum_val_21_s0']"
+    ],
+    "hit_max_new_tokens": 0,
+    "latency_ms_mean": 15134.4,
+    "latency_ms_median": 13726.2,
+    "generated_tokens_per_s": 7.03,
+    "peak_vram_mb": 7813.4,
+    "sample_raw_output": "{\"completed\":[{\"text\":\"The three main causes for the financial challenges facing the universities are demographic dip of 18-year-olds, increased pension costs, and increased costs generally.\",\"source_event_ids\":[\"qmsum_val_22_s0\"]},{\"text\":\"The demographic dip of 18-year-olds is deeper and longer in Wales than it is elsewhere in the UK.\",\"source_event_ids\":[\"qmsum_val_22_s0\"]},{\"text\":\"Increased pension costs and increased costs generally are also contributing to the financial challenges facing the universities.\",\"source_event_ids\":[\"qmsum_val_22_s0\"]}],\"in_progress\":[],\"blocked\":[],\"decisions"
+  }
+}
