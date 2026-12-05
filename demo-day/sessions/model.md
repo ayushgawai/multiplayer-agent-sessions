@@ -3,3 +3,4 @@
 - 11:00 Coder agent: Started wiring the catch-up into the join call of the session service.
 - 12:15 Coder agent: Done: joining a session now returns the catch-up, and every claim cites its event.
 - 14:30 Ayush: We decided m1-b serves the live join path; m1-c stays offline because it needs 12 seconds per query.
+- 15:50 Eval agent: Running the m1-d test seeds; 2 of 3 seeds are still generating.
