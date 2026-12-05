@@ -175,6 +175,22 @@ def evaluate(
     return result
 
 
+def lf_sha256(path: Path) -> str:
+    """SHA-256 of the file with CRLF normalized to LF (Windows checkouts convert line endings)."""
+
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def verify_split(split: str) -> dict[str, Any]:
+    """Fail closed unless the split file matches its MANIFEST.json entry."""
+
+    entry = json.loads((SPLIT_DIR / "MANIFEST.json").read_text(encoding="utf-8"))["splits"][split]
+    actual = lf_sha256(SPLIT_DIR / f"{split}.jsonl")
+    if actual != entry["sha256"]:
+        raise SystemExit(f"{split}.jsonl sha256 {actual} does not match MANIFEST.json {entry['sha256']}")
+    return {"split_sha256": actual, "manifest_count": entry["count"]}
+
+
 def provenance() -> dict[str, Any]:
     manifest = SPLIT_DIR / "MANIFEST.json"
     sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True).stdout.strip()
@@ -185,7 +201,7 @@ def provenance() -> dict[str, Any]:
         "git_sha": sha,
         "git_tracked_changes": bool(dirty),
         "dataset": "data/splits/m1_v1/test.jsonl",
-        "dataset_manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+        "dataset_manifest_sha256": lf_sha256(manifest),
         "top_k": TOP_K,
         "bertscore": BERTSCORE,
         "loaded_bertscore_snapshot": loaded_snapshot(BERTSCORE["model_type"]),
@@ -237,6 +253,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval" / "results" / "qmsum_aux")
     args = parser.parse_args(argv)
 
+    split_check = verify_split(args.split)
     rows = load_rows(args.split)[: args.max_examples]
     args.out.mkdir(parents=True, exist_ok=True)
     from models.m1_catchup import bm25
@@ -286,6 +303,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary = {
         "provenance": provenance(),
         "split": args.split,
+        "split_verified_against_manifest": split_check,
         "n_examples": len(rows),
         "table": table,
         "paired_bootstrap": comparisons,
