@@ -32,8 +32,8 @@ ls "$ROOT"/checkpoints/m1-b/seed-13/step-*/model.safetensors >/dev/null 2>&1 && 
 if [ "${SKIP_INSTALL:-0}" != "1" ]; then
   [ -x "$VENV/bin/python" ] || "$PY_BIN" -m venv "$VENV"
   "$VENV/bin/pip" install -q -r "$ROOT/requirements.txt"
-  if [ "$HAS_CKPT" = "1" ]; then
-    "$VENV/bin/pip" install -q "torch>=2.11,<2.12" "transformers>=5.22.1,<5.23"
+  if [ "$HAS_CKPT" = "1" ] && ! "$VENV/bin/python" -c "import torch, transformers" 2>/dev/null; then
+    "$VENV/bin/pip" install -q "torch>=2.11" "transformers>=5.22.1"
   fi
   (cd "$ROOT/client" && [ -d node_modules ] || npm ci --no-audit --no-fund)
   (cd "$ROOT/crdt-server" && [ -d node_modules ] || npm ci --no-audit --no-fund)
