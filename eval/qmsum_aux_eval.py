@@ -96,9 +96,13 @@ def bertscore_f1(predictions: Sequence[str], references: Sequence[str]) -> tuple
         rescale_with_baseline=False,
         lang="en",
     )
-    # bert-score cannot score an empty candidate meaningfully; it returns 0 for it.
-    _, _, f1 = scorer.score([p or " " for p in predictions], list(references))
-    values = [float(v) for v in f1.tolist()]
+    # An empty candidate scores 0. bert-score 0.3.13 crashes on empty text under transformers 5.
+    keep = [i for i, p in enumerate(predictions) if p.strip()]
+    values = [0.0] * len(predictions)
+    if keep:
+        _, _, f1 = scorer.score([predictions[i] for i in keep], [references[i] for i in keep])
+        for i, v in zip(keep, f1.tolist(), strict=True):
+            values[i] = float(v)
     return statistics.fmean(values), values
 
 
@@ -257,20 +261,42 @@ def safe_projection(output: dict[str, Any]) -> str:
     )
 
 
-def evaluate_contract(name: str, rows: Sequence[dict[str, Any]], predictor: Predictor) -> dict[str, Any]:
-    """Contract view only, for generators. Strict: an invalid output scores as empty text."""
+def evaluate_contract(
+    name: str, rows: Sequence[dict[str, Any]], predictor: Predictor | None, cache: Path | None = None
+) -> dict[str, Any]:
+    """Contract view only, for generators. Strict: an invalid output scores as empty text.
+
+    Each output is appended to ``cache`` (JSONL) as it is generated; a rerun reuses cached rows,
+    so a crash during scoring never costs the generation again. ``predictor`` may be None only
+    when the cache already covers every row.
+    """
 
     from models.m1_catchup.candidates import validation_error
 
     import torch
 
     torch.cuda.reset_peak_memory_stats()
+    cached: dict[str, dict[str, Any]] = {}
+    if cache is not None and cache.exists():
+        for line in cache.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                record = json.loads(line)
+                cached[record["id"]] = record
     strict, lenient, latencies, errors = [], [], [], []
     for row in rows:
         model_input = qmsum_row_to_m1_input(row)
-        started = time.perf_counter()
-        output = predictor(model_input)
-        latencies.append((time.perf_counter() - started) * 1000)
+        if row["id"] in cached:
+            output, latency = cached[row["id"]]["output"], cached[row["id"]]["latency_ms"]
+        else:
+            if predictor is None:
+                raise RuntimeError(f"{name}: no cached output for {row['id']} and no predictor")
+            started = time.perf_counter()
+            output = predictor(model_input)
+            latency = (time.perf_counter() - started) * 1000
+            if cache is not None:
+                with cache.open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps({"id": row["id"], "output": output, "latency_ms": latency}) + "\n")
+        latencies.append(latency)
         error = validation_error(output, model_input)
         errors.append(error)
         lenient.append(safe_projection(output))
@@ -308,11 +334,15 @@ def generator_main(args: argparse.Namespace, rows: list[dict[str, Any]], split_c
     from models.m1_catchup.qlora import Generator
 
     config = yaml.safe_load((REPO_ROOT / "eval" / "configs" / f"{args.generator}.yaml").read_text(encoding="utf-8"))
+    cache_dir = args.out / "predictions"
+    cache_dir.mkdir(parents=True, exist_ok=True)
     runs = [evaluate_contract("m1-a (BM25)", rows, bm25.predict)]
     for seed in (int(s) for s in args.seeds.split(",")):
-        generator = Generator(config, seed)
-        result = evaluate_contract(f"{args.generator} seed {seed}", rows, generator.predict)
-        result["checkpoint"] = generator.step_dir.as_posix()
+        cache = cache_dir / f"{args.split}_{args.generator}_seed{seed}.jsonl"
+        done = len(cache.read_text(encoding="utf-8").splitlines()) if cache.exists() else 0
+        generator = Generator(config, seed) if done < len(rows) else None
+        result = evaluate_contract(f"{args.generator} seed {seed}", rows, generator.predict if generator else None, cache)
+        result["checkpoint"] = f"checkpoints/{args.generator}/seed-{seed}"
         runs.append(result)
         del generator
     metrics = ("rouge_1", "rouge_2", "rouge_l", "bertscore_f1")

@@ -91,3 +91,32 @@ def test_safe_projection_skips_malformed_items():
     }
     assert safe_projection(output) == "a b\nc"
     assert safe_projection({"_raw_text": "garbage"}) == ""
+
+
+
+def test_bertscore_empty_candidates_score_zero(monkeypatch):
+    import sys
+    import types
+
+    from eval import qmsum_aux_eval
+
+    seen = {}
+
+    class FakeScorer:
+        def __init__(self, **kwargs):
+            pass
+
+        def score(self, cands, refs):
+            seen["cands"] = cands
+
+            class T(list):
+                def tolist(self):
+                    return list(self)
+
+            return None, None, T([0.9] * len(cands))
+
+    monkeypatch.setitem(sys.modules, "bert_score", types.SimpleNamespace(BERTScorer=FakeScorer))
+    mean, values = qmsum_aux_eval.bertscore_f1(["", "a b", "  "], ["x", "y", "z"])
+    assert seen["cands"] == ["a b"]
+    assert values == [0.0, 0.9, 0.0]
+    assert abs(mean - 0.3) < 1e-9
