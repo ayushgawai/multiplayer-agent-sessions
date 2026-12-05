@@ -21,6 +21,17 @@ Shared live sessions where humans and agents edit one workspace with concurrent 
 - Build specification: [docs/build-plan.html](docs/build-plan.html)
 - **Team context (read after every pull):** [CONTEXT.md](CONTEXT.md)
 
+## Demo (Model 1 catch-up, end to end)
+
+```bash
+scripts/demo.sh                       # serving, session service, CRDT server, client, seeded session
+python scripts/demo_cli.py --live     # terminal-only version
+```
+
+Open http://localhost:5173. The tabs are results vs baselines, a catch-up explorer over held-out
+test meetings, a live try-it panel, and the live session with "Catch me up". Talk track and
+caveats: [docs/demo/DEMO_GUIDE.md](docs/demo/DEMO_GUIDE.md).
+
 ## Run locally
 
 ```bash
