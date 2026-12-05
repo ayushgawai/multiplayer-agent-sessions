@@ -1,3 +1,4 @@
 - 10:00 Shriram: Router agent, split the demo checklist into tasks and assign an owner to each.
 - 10:30 Router agent: Routing done: 9 tasks, 4 sent to agents and 5 to people.
 - 12:40 Shriram: Stop the retry loop on the planner; it keeps re-sending the same task.
+- 14:00 Router agent: Hand-off test passed: an agent stopped mid-task and a person picked it up with full context.
