@@ -89,6 +89,25 @@ loaded BERTScore snapshot is the contract revision `722cf37b`. The three checkpo
 `checkpoints/m1-b/seed-{13,29,47}/step-3324`. The training summaries are in
 `eval/results/m1-b-training/`.
 
+## System integration and live demo
+
+The trained model runs inside the platform, not only in the evaluation script (PR #97).
+
+* **Serving.** `/v1/models/m1/predict` runs m1-a or m1-b on session-service events. The output is
+  validated against `m1-output-v1` before it is returned.
+* **Join.** When a participant joins a session, the session service sends the event log to the M1
+  service and returns the catch-up in `catchup_summary`. If the model is down, join still succeeds
+  without a catch-up.
+* **Client.** A late joiner sees "While you were away" on join and can rerun **Catch me up** with
+  either model. Each claim shows a chip with the sequence number of the event it cites. Two more
+  views help explain the results. The explorer puts the 281 held-out test queries side by side with
+  their evidence and scores. The try-it panel runs both models on any pasted session.
+* **Latency.** On a laptop CPU, m1-b answers a 12-event session in about 0.1 s once loaded, and in
+  about 2.5 s for the first request after start-up.
+
+`scripts/demo.sh` starts the whole stack and seeds a session with two people and three agents.
+`docs/demo/DEMO_GUIDE.md` has the talk track.
+
 ## Limitations
 
 * QMSum references are free-text meeting summaries, not catch-ups. They have no critical facts,
