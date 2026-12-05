@@ -1,0 +1,1 @@
+- 09:10 Pramod: Naman, please finish annotating the 40 product sessions before the bake-off. I will check the critical-fact labels when I am back.
