@@ -1,0 +1,61 @@
+{
+  "run_id": "run-20261205T041237Z",
+  "linear": "DAT-35 (MAST 11)",
+  "owner": "Shriram Dundigalla",
+  "git_sha": "3860429aa386caccead40a79f029d8f67b685057",
+  "git_branch": "m1-b-train-eval",
+  "git_dirty": true,
+  "git_dirty_files": [
+    ".gitignore",
+    ".claude/",
+    ".cursor/",
+    "docs/ai/",
+    "docs/meeting1/",
+    "docs/presentation/",
+    "docs/show/",
+    "docs/slides/T4-Workbook1-gpt.pptx",
+    "docs/slides/T4-Workbook1.pptx"
+  ],
+  "environment": {
+    "python_version": "3.12.15",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 15
+  },
+  "dataset_path": "data/mast/hf/MAD_human_labelled_dataset.json",
+  "dataset_sha256": "30a0c4075078e9a1b8c39bc608d2b5156cc64c6bda1f6fd262786eb81ff4a286",
+  "dataset_revision": "95118ac951421753cf1deb87ddea3b01e693c41b",
+  "reference_source": "human_consensus",
+  "eval_manifest_path": "data/mast/eval_manifest.json",
+  "eval_manifest_version": "1.0.0",
+  "eval_manifest_status": "FROZEN",
+  "eval_manifest_linear": "DAT-30 (MAST 06)",
+  "prompt_version": "mast-judge-v1",
+  "prompt_sha256": "6a73fd53d0e559cd0ee131adec530cf11f687f008132ae8c29a3eedff81bca7c",
+  "prompt_upstream_commit": "a70542e541b2104ef8fcd785778179e173fb8d70",
+  "parser_version": "mast-parser-v1.1",
+  "model_id": "claude-opus-5-5",
+  "model_settings": {
+    "temperature": 1.0,
+    "max_tokens": 16000,
+    "base_url": "anthropic-compatible endpoint"
+  },
+  "start_time_utc": "2026-12-05T04:12:37Z",
+  "end_time_utc": "2026-12-05T04:14:14Z",
+  "attempted": 4,
+  "succeeded": 4,
+  "failed": 0,
+  "skipped": 0,
+  "parse_status_counts": {
+    "ok": 4
+  },
+  "prompt_tokens": 191800,
+  "completion_tokens": 11415,
+  "result_dir": "/private/tmp/claude-501/s/334052094918/scratchpad/mast_human",
+  "predictions_file": "predictions.jsonl",
+  "failures_file": "failures.jsonl",
+  "raw_response_field": "raw_response",
+  "parsed_labels_field": "labels",
+  "record_key_field": "trace_id",
+  "record_key_note": "trace_id on a prediction is the composite '<trace.key>::<trace_id>' record key, because the dataset's own trace_id repeats across source runs. trace_key and trace_index hold the two parts separately."
+}
