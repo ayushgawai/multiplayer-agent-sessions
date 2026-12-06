@@ -413,7 +413,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         "RAG matters because m1-c, at its training length, only sees the beginning of a long meeting."],
       qa: [["Why QMSum and not your own sessions?", "QMSum is real meetings with human-written queries and summaries, the closest public task. Our product sessions are not annotated yet; the final selection runs on consented, annotated product sessions in 298B."],
         ["Is RAG fine-tuned?", "No. m1-e uses the m1-c base model without fine-tuning, so the comparison isolates retrieval. Fine-tuning the RAG writer is the next step."],
-        ["m1-d seeds?", "Seed 13 is scored; seeds 29 and 47 are still generating on the lab GPU."]]
+        ["Why not m1-d?", "Over 3 seeds it scores ROUGE-L 16.84, a tie with BM25 (+0.45, CI [−0.99, 1.89]), with 69% valid outputs and about 22 s p95. m1-c is better on every count."]]
     },
     /* model architecture ------------------------------------------------- */
     {
@@ -435,7 +435,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
           <div style="flex:1"><div class="label a" ${d(0)}>Finding the evidence · ROUGE-1</div>
             ${hbars([["Lead-3", 21.87, "#b9b6ad"], ["BM25", 24.66, "#15171d"], ["m1-b", 25.90, "#2d4bf0", "+1.24, CI [0.43, 2.14]"]], 46, "", 0.2)}</div>
           <div style="flex:1"><div class="label a" ${d(0.5)}>Writing the catch-up · ROUGE-L</div>
-            ${hbars([["BM25", 16.39, "#15171d"], ["m1-d (seed 13)", 17.09, "#9a968c"], ["m1-c", 19.20, "#e3962b", "+2.81, CI [1.34, 4.30]"],
+            ${hbars([["BM25", 16.39, "#15171d"], ["m1-d", 16.84, "#9a968c", "tie: CI [−0.99, 1.89]"], ["m1-c", 19.20, "#e3962b", "+2.81, CI [1.34, 4.30]"],
               ...RAG.map(([id, label, color]) => [label, NUM[id] ? NUM[id].rl : 0, color, NUM[id] ? NUM[id].note : "running"])], 34, "", 0.7)}</div>
         </div>
         <div class="row" style="position:absolute;left:0;right:0;top:420px;gap:50px">

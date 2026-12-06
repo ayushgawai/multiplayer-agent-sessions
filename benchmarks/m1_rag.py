@@ -28,6 +28,7 @@ REPO = "microsoft/Phi-4-mini-instruct"
 REVISION = "cfbefacb99257ffa30c83adab238a50856ac3083"  # same pin as eval/configs/m1-c.yaml
 CONTEXT_TOKENS = 1024
 MAX_NEW_TOKENS = 768  # same as m1-c
+BATCH = 8  # same as the m1-c generator eval
 RETRIEVER = ROOT / "eval/results/demo/m1-b_seed13_test.jsonl"  # m1-b span scores for every test query
 CACHE = ROOT / "eval/results/qmsum_aux/predictions/test_m1-e_seed0.jsonl"
 
@@ -84,27 +85,29 @@ def main() -> None:
     rows = [json.loads(l) for l in (ROOT / "data/splits/m1_v1/test.jsonl").read_text().splitlines() if l.strip()]
     scores = {r["id"]: r["span_scores"] for r in map(json.loads, RETRIEVER.read_text().splitlines())}
     done = {json.loads(l)["id"] for l in CACHE.read_text().splitlines()} if CACHE.exists() else set()
-    tok = AutoTokenizer.from_pretrained(REPO, revision=REVISION)
+    tok = AutoTokenizer.from_pretrained(REPO, revision=REVISION, padding_side="left")
     model = AutoModelForCausalLM.from_pretrained(REPO, revision=REVISION, dtype=torch.bfloat16).to(device).eval()
     count = lambda t: len(tok(t, add_special_tokens=False).input_ids)  # noqa: E731
-    for n, row in enumerate(rows):
-        if row["id"] in done:
-            continue
-        mi = qmsum_row_to_m1_input(row)
-        events = retrieve(mi, scores[row["id"]], count)
-        messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_prompt(mi.query, events)}]
-        prompt = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        enc = tok(prompt, add_special_tokens=False, return_tensors="pt").to(device)
+    todo = [r for r in rows if r["id"] not in done]
+    for start in range(0, len(todo), BATCH):  # batched greedy, like the m1-c eval; latency_ms is per batch / batch size
+        batch, prompts, metas = todo[start:start + BATCH], [], []
+        for row in batch:
+            mi = qmsum_row_to_m1_input(row)
+            events = retrieve(mi, scores[row["id"]], count)
+            messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_prompt(mi.query, events)}]
+            prompts.append(tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True))
+            metas.append((row, mi, events))
+        enc = tok(prompts, add_special_tokens=False, return_tensors="pt", padding=True).to(device)
         t0 = time.perf_counter()
         with torch.no_grad():
             out = model.generate(**enc, max_new_tokens=MAX_NEW_TOKENS, do_sample=False, pad_token_id=tok.eos_token_id)
-        text = tok.decode(out[0, enc["input_ids"].shape[1]:], skip_special_tokens=True)
-        ms = (time.perf_counter() - t0) * 1000
-        record = {"id": row["id"], "output": parse_generation(text, mi.example_id, "m1-e"), "latency_ms": ms,
-                  "retrieved": [e.event_id for e in events], "n_spans": len(mi.events), "device": device}
+        ms = (time.perf_counter() - t0) * 1000 / len(batch)
         with CACHE.open("a") as f:
-            f.write(json.dumps(record) + "\n")
-        print(f"{n + 1}/{len(rows)} {row['id']} {ms / 1000:.1f}s retrieved {len(events)}/{len(mi.events)}", flush=True)
+            for k, (row, mi, events) in enumerate(metas):
+                text = tok.decode(out[k, enc["input_ids"].shape[1]:], skip_special_tokens=True)
+                f.write(json.dumps({"id": row["id"], "output": parse_generation(text, mi.example_id, "m1-e"), "latency_ms": ms,
+                                    "retrieved": [e.event_id for e in events], "n_spans": len(mi.events), "device": device, "batch": len(batch)}) + "\n")
+        print(f"{start + len(batch)}/{len(todo)} {ms / 1000:.1f}s per query", flush=True)
 
 
 if __name__ == "__main__":
