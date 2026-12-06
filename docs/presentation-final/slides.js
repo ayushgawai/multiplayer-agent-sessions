@@ -296,18 +296,17 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
           ["How do you measure conflict resolution, and how is it resolved?", "26,895 real merge conflicts; safe mode asks a person when unsure", "Conflicts"],
           ["What routing and arbitration is good?", "A correct answer at the lowest cost: 92% of GPT-4 accuracy at 46% of its cost", "Routing"],
           ["Use agent-to-agent communication", "We find the failing agent in 184 real agent-to-agent conversations", "Routing"],
-          ["How well do the models work on their tasks?", "A scoreboard: every model against its baseline, with 95% confidence intervals", "Scoreboard"],
-          ["Do we need the warehouse and the cloud?", "The warehouse runs inside the product; the cloud has a written plan and triggers", "Cloud"]
-        ].map(([ask, did, where], i) => `<div class="card a" ${d(0.2 + i * 0.12)} style="display:flex;gap:18px;align-items:center;padding:14px 20px">
+          ["How well do the models work on their tasks?", "A scoreboard: every model against its baseline, with 95% confidence intervals", "Scoreboard"]
+        ].map(([ask, did, where], i) => `<div class="card a" ${d(0.2 + i * 0.12)} style="${i === 8 ? "grid-column:span 2;" : ""}display:flex;gap:18px;align-items:center;padding:14px 20px">
           <div style="flex:none;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center">${I("check", 20, 2.6)}</div>
           <div style="flex:1;min-width:0"><div style="font:500 16px/1.3 var(--sans);color:var(--mute)">“${ask}”</div>
             <div style="font:650 19px/1.3 var(--sans);color:var(--ink);margin-top:3px">${did}</div></div>
           <span class="chip blue" style="flex:none;font-size:15px">${where}</span></div>`).join("")}</div>`,
-      say: ["At our last review you gave us ten pieces of feedback. We acted on every one of them, and this slide is our checklist.",
+      say: ["At our last review you gave us nine pieces of feedback. We acted on every one of them, and this slide is our checklist.",
         "The biggest change is the data. Every number we report today comes from real data with real labels, never synthetic data. Each model now has its own public dataset, a clean train and test split, and a baseline to beat.",
         "We also added RAG to our model list, defined what a right and a wrong flow means for each model, and now measure conflict resolution, routing and agent-to-agent attribution directly.",
         "The tag on each card names the section where we answer it, so you can hold us to it as we go."],
-      qa: [["Which of these is not finished?", "The cloud deployment is planned for 298B with explicit triggers; M3 macro-F1 is 0.695 against a 0.70 target. Everything else on this slide is done and pushed."]]
+      qa: [["Which of these is not finished?", "M3 macro-F1 is 0.695 against a 0.70 target, and the M1 RAG scores are still being computed. Everything else on this slide is done and pushed."]]
     },
     /* 1 ---------------------------------------------------------------- */
     {
@@ -564,36 +563,9 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         ["Is the catch-up precomputed?", "No. It is computed live by m1-b on each click; the Baseline toggle reruns it with BM25."],
         ["If the browser fails?", "Terminal fallback: python scripts/demo_cli.py --live."]]
     },
-    /* 8 ---------------------------------------------------------------- */
-    {
-      arc: 7, num: "15", kicker: "Warehouse and cloud", title: "Warehouse: yes. Cloud: when the first outside user arrives",
-      rubric: "Cloud justification", speaker: "Pramod", secs: 60,
-      html: `<div class="row" style="gap:28px;align-items:stretch">
-          <div class="card tile a" ${d(0.2)} style="flex:1;border-color:var(--green);background:var(--green-soft)">
-            <div class="icwrap" style="background:var(--green);color:#fff">${I("check", 32)}</div><h3>Kept: the warehouse, inside the product loop</h3>
-            <p style="color:var(--ink2);font-size:22px">Sessions are exported from the event log, rebuilt into marts and checked by 24 gates, next to the model evaluation. You saw it run.</p>
-            <div class="row" style="margin-top:34px;gap:40px">${stat("≈ 8 s", "full rebuild", 0.6, "var(--green)")}${stat("22", "tables, 4 layers", 0.7, "var(--green)")}${stat("1", "command, no account", 0.8, "var(--green)")}</div>
-          </div>
-          <div class="card tile a" ${d(0.4)} style="flex:1;border-color:var(--amber);background:var(--amber-soft)">
-            <div class="icwrap" style="background:var(--amber);color:#fff">${I("cloud", 32)}</div><h3>Cloud deployment: planned for 298B</h3>
-            <p style="color:var(--ink2);font-size:22px">About 220 MB of data and one lab GPU at $0. A cloud account would add credentials and cost without changing a single result.</p>
-            <div class="col" style="margin-top:26px;gap:14px">${[
-              ["First participant outside the team", "session service, Postgres and warehouse move together"],
-              ["Sessions recorded every day", "scheduled job, then Airflow if it branches"],
-              ["Same code, hosted DuckDB", "--db md:&lt;name&gt; points the pipeline at MotherDuck"]
-            ].map(([h, t], i) => `<div class="a" ${d(1.0 + i * 0.2)} style="display:flex;gap:14px;align-items:baseline"><span class="chip amber" style="font-size:16px">trigger ${i + 1}</span><div><b style="font:700 20px var(--sans)">${h}</b><div style="font:500 17px var(--sans);color:var(--amber-ink)">${t}</div></div></div>`).join("")}</div>
-          </div></div>
-        <div class="strip ink a" ${d(1.8)} style="position:absolute;left:0;right:0;bottom:0">${I("shield", 28)}<span>Written argument and migration map: docs/reports/T4-TA-aws-airflow-justification.md</span></div>`,
-      say: ["You asked whether we really need a warehouse and the cloud. Our answer is to keep the warehouse and make it part of the product. It now ingests our own session events and the model scores, and you just watched it run.",
-        "The cloud we deliberately leave for next semester. Everything fits on one machine and runs in eight seconds, and a cloud account would add cost and credentials without changing a single result.",
-        "We will move when one of three things happens, the first being a study with participants outside our team. The code is ready: a single flag points the same pipeline at hosted DuckDB."],
-      qa: [["Have you run it on MotherDuck?", "Not yet. The md: path is in the code but has not been run against a hosted account; that is 298B work."],
-        ["Why not Airflow now?", "Four linear stages on pinned data; a scheduler would be idle. Each stage is a plain function, so wrapping them as Airflow tasks later is mechanical."],
-        ["Where is the written argument?", "docs/reports/T4-TA-aws-airflow-justification.md and Workbook 2, section 4.2."]]
-    },
     /* 9 ---------------------------------------------------------------- */
     {
-      arc: 7, num: "16", kicker: "Next", title: "298B: stronger models and a real study",
+      arc: 7, num: "15", kicker: "Next", title: "298B: stronger models and a real study",
       rubric: "Future work", speaker: "Pramod", secs: 45,
       html: `<div class="row" style="gap:22px">${[
         ["Done in 298A", "#13936a", "var(--green-soft)", ["Live sessions with people and agents", "M1 catch-up trained, served, plus RAG", "Warehouse with 24 quality gates"]],
