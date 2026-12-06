@@ -29,7 +29,12 @@ evaluation outputs.
 
 Terminal-only fallback, if the browser misbehaves: `python scripts/demo_cli.py --live`.
 
-Slides: `docs/slides/T4-Model1-Demo.pptx` (8 slides, speaker notes with script and Q&A), or open
+Final-demo slides: `docs/slides/T4-Final-Demo.pptx` (10 slides, about 12 minutes, speaker notes with
+script and Q&A), or the animated version: open `docs/presentation-final/presenter.html`, press "Open the
+room window", drag it to the projector and press F. Rebuild with
+`python docs/presentation-m1/build.py docs/presentation-final docs/slides/T4-Final-Demo.pptx`.
+
+Model 1 slides: `docs/slides/T4-Model1-Demo.pptx` (8 slides, speaker notes with script and Q&A), or open
 `docs/presentation-m1/presenter.html` for the presenter view. Rebuild after a number changes with
 `python docs/presentation-m1/build.py`.
 
@@ -122,7 +127,8 @@ Say plainly:
   `client/src/components/CatchMeUp.tsx`
 * Demo story (people, sessions, events, files): `client/src/data/team-story.json`; its GitHub
   branch: `scripts/make_demo_branch.py` and `client/src/data/team-story-commits.json`
-* Slides: `docs/presentation-m1/`, `docs/slides/T4-Model1-Demo.pptx`
+* Slides: `docs/presentation-final/`, `docs/slides/T4-Final-Demo.pptx` (final demo);
+  `docs/presentation-m1/`, `docs/slides/T4-Model1-Demo.pptx` (Model 1)
 * Scripts: `scripts/demo.sh`, `scripts/demo_cli.py`, `scripts/seed_demo_session.py`,
   `scripts/export_m1b_outputs.py`
 * Data pipeline: `infra/warehouse/pipeline.py`, `scripts/export_session_events.py`,

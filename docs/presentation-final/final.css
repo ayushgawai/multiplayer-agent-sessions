@@ -1,0 +1,52 @@
+/* Final-demo deck: motion on top of ../presentation-m1/deck.css.
+   Every animation only describes the *start* state (keyframes "from"), so with animation off
+   (render.html screenshots for the PPTX, reduced motion) each slide shows its finished state. */
+
+.a { animation: rise 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) both; animation-delay: var(--d, 0s); }
+.a.pop { animation-name: pop; }
+.a.fi { animation-name: fadein; }
+.stage svg .a { transform-box: fill-box; transform-origin: center; }
+.a.left { animation-name: fromleft; }
+.draw { stroke-dasharray: 1; animation: draw 1s ease-out both; animation-delay: var(--d, 0s); }
+.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: grow 1s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0s); }
+.growx { transform-origin: 0 50%; animation: growx 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0s); }
+.ring { animation: ring 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) both; animation-delay: var(--d, 0s); }
+.pkt { animation: fadein 0.3s both; animation-delay: var(--d, 0s); }
+.pulse { animation: pulse 2.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.blink { animation: blink 1.1s steps(1) infinite; }
+.lit { animation: lit 0.5s ease-out both; animation-delay: var(--d, 0s); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes fromleft { from { opacity: 0; transform: translateX(-40px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.82); } }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes grow { from { transform: scaleY(0); } }
+@keyframes growx { from { transform: scaleX(0); } }
+@keyframes ring { from { stroke-dashoffset: 1; } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes lit { from { background: #d9d5cb; transform: scale(0.6); } }
+
+body[data-mode="render"] .stage *, body[data-mode="render"] .stage *::before { animation: none !important; }
+body[data-mode="render"] .pkt { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .stage * { animation: none !important; }
+  .pkt { display: none; }
+}
+
+/* ---------- architecture ---------- */
+.node-t { font: 700 25px var(--display); fill: var(--ink); letter-spacing: -0.01em; }
+.node-s { font: 500 17px var(--sans); fill: var(--mute); }
+.node-m { font: 600 15px var(--mono); fill: var(--blue-ink); }
+.edge-l { font: 600 15px var(--mono); fill: var(--mute); }
+
+/* ---------- quality gates grid ---------- */
+.gates { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.gates i { display: block; height: 30px; border-radius: 8px; background: var(--green); }
+
+/* ---------- lifelines (join sequence) ---------- */
+.ll-h { font: 700 22px var(--display); fill: var(--ink); }
+.ll-s { font: 500 16px var(--sans); fill: var(--mute); }
+.msg { font: 600 18px var(--sans); fill: var(--ink2); }
+.msg-m { font: 600 15px var(--mono); fill: var(--blue-ink); }

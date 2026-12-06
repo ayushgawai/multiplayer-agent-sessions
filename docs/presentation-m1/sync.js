@@ -5,8 +5,9 @@
    - keys: right/space/PageDown next, left/PageUp back, Home/End, F fullscreen; click advances */
 (function () {
   const W = 1920, H = 1080;
-  const KEY = "t4-m1-slide", CH = "t4-m1";
-  const ARC = ["Task", "Models", "Results", "Live", "Next"];
+  // a deck may set window.DECK_ID (storage key and channel) and window.ARC (footer sections)
+  const KEY = (window.DECK_ID || "t4-m1") + "-slide", CH = window.DECK_ID || "t4-m1";
+  const ARC = window.ARC || ["Task", "Models", "Results", "Live", "Next"];
   const deck = window.DECK, N = deck.length;
   const mode = document.body.dataset.mode; // audience | presenter | render
 
@@ -26,6 +27,7 @@
 
   function paint(stage, i, animate) {
     stage.innerHTML = frame(deck[i], i);
+    if (window.onSlide && mode !== "render") window.onSlide(stage); // e.g. count-up numbers
     if (animate) { stage.classList.remove("fade"); void stage.offsetWidth; stage.classList.add("fade"); }
   }
 
@@ -112,7 +114,7 @@
     boxes.push([document.getElementById("cur"), document.getElementById("cur-box")]);
     boxes.push([document.getElementById("nxt"), document.getElementById("nxt-box")]);
     document.getElementById("open-audience").addEventListener("click", () => {
-      window.open("audience.html", "t4-m1-audience");
+      window.open("audience.html", CH + "-audience");
       setTimeout(() => show(index, true), 600);
     });
     document.getElementById("btn-prev").addEventListener("click", () => show(index - 1, true));
