@@ -673,8 +673,20 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Use the deterministic stub judge instead of the MAST 02 adapter.",
     )
-    parser.add_argument("--judge-model", help="MAST 02 adapter model id (Anthropic Messages API).")
-    parser.add_argument("--judge-key-env", default="ANTHROPIC_API_KEY", help="Env var holding the key.")
+    parser.add_argument("--judge-model", help="MAST 02 adapter model id.")
+    parser.add_argument(
+        "--judge-provider",
+        choices=("anthropic", "gemini"),
+        default="anthropic",
+        help="Which substitute-judge API the model id belongs to.",
+    )
+    parser.add_argument(
+        "--judge-min-interval",
+        type=float,
+        default=0.0,
+        help="Seconds between request starts, to stay inside a rate limit (gemini).",
+    )
+    parser.add_argument("--judge-key-env", default=None, help="Env var holding the key.")
     parser.add_argument("--judge-base-url-env", default=None, help="Env var holding the endpoint URL.")
     parser.add_argument(
         "--judge-max-tokens", type=int, default=16000, help="Reply budget, including any reasoning."
@@ -705,12 +717,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     judge: Judge
     if args.stub_judge:
         judge = StubJudge()
+    elif args.judge_provider == "gemini":
+        from models.baseline_mast.judges import GeminiJudge
+
+        judge = GeminiJudge(
+            args.judge_model,
+            api_key_env=args.judge_key_env or "GEMINI_API_KEY",
+            base_url_env=args.judge_base_url_env,
+            max_tokens=args.judge_max_tokens,
+            min_interval_s=args.judge_min_interval,
+        )
     else:
         from models.baseline_mast.judges import AnthropicJudge
 
         judge = AnthropicJudge(
             args.judge_model,
-            api_key_env=args.judge_key_env,
+            api_key_env=args.judge_key_env or "ANTHROPIC_API_KEY",
             base_url_env=args.judge_base_url_env,
             max_tokens=args.judge_max_tokens,
         )
