@@ -51,9 +51,22 @@ element is the real network endpoint.
 
 ## What is missing
 
-One thing: a key. `GEMINI_API_KEY` is not set, and neither is any Anthropic or
-OpenAI key. The 4 December pilot was run from a judge sandbox that this
-repository cannot reach.
+A judge that is both capable enough and available in volume. A Gemini key was
+obtained and the adapter works against the live endpoint — 40 real traces were
+judged, parsed and scored on 6 December — but the free tier does not provide
+one:
+
+| Model | Free-tier limit, measured 6 Dec | Agreement (kappa, n=40) | Verdict |
+|---|---|---|---|
+| `gemini-3.5-flash` | **20 requests/day** | not measurable | 82 days for 1,638 |
+| `gemini-3.5-flash-lite` | ample, 40+ with no 429 | **0.029** | no real signal |
+| `claude-opus-5-5` (4 Dec) | needs paid credit | 0.233 | capable, not free |
+
+The capable models are rate-limited or paid; the model with quota scores barely
+above the stub judge's −0.011 and spends 126 output tokens per trace against
+Claude's 3,342. See `models/baseline_mast/results/gemini-pilot-2026-12-06/`.
+
+So the remaining blocker is budget or quota, not engineering.
 
 ## Running it, once a key exists
 
