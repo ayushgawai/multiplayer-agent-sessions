@@ -15,7 +15,7 @@ schemas:
 seeds: [13, 29, 47]
 train:
   epochs: 3
-  max_seq_len: 4096
+  max_seq_len: 512  # (query, span) pairs: spans average 18 words, 0.04% exceed 512 words; 4096 spilled VRAM on the 16 GB GPU
   effective_batch_size: 16
   lr: 2.0e-5
   warmup_ratio: 0.06

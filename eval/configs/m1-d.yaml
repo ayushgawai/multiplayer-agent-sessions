@@ -15,7 +15,7 @@ schemas:
 seeds: [13, 29, 47]
 train:
   epochs: 3
-  max_seq_len: 4096
+  max_seq_len: 1024  # 4096 ran ~5 min/step on the 16 GB GPU (VRAM spill); 1024 is in the planned context ablation, m1-c measured 15 s/step, 10.4 GB peak
   effective_batch_size: 16
   lr: 2.0e-4
   warmup_ratio: 0.06

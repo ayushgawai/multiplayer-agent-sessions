@@ -18,7 +18,8 @@ def _local_path(uri: str) -> Path | None:
     """Local Path for file:// or bare paths; None for remote URIs (s3://, memory://, ...)."""
     parsed = urlparse(uri)
     if parsed.scheme in ("", "file"):
-        path = parsed.path if parsed.scheme == "file" else uri
+        # "file://./checkpoints/m1-b/" parses with netloc "."; keep it so the path stays relative.
+        path = parsed.netloc + parsed.path if parsed.scheme == "file" else uri
         return Path(path)
     return None
 

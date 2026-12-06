@@ -106,7 +106,7 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 
 ## Current status (update on pull / after each feature)
 
-**Last updated:** 2026-11-12 (post-merge reconciliation after PRs #25, #41, and #26)
+**Last updated:** 2026-12-04 (m1-b trained and evaluated on QMSum test; MAST judge pilot; PR #93)
 
 - Session service on `main`: durable event log (SQLAlchemy; SQLite in CI, Postgres in Compose) and Redis or in-process fan-out (ADR-002). OpenAPI routes unchanged.
 - React 18 client, CRDT server, and presence on `main` (DAT-15, DAT-16, DAT-17 / PRs #12, #13, #14).
@@ -121,7 +121,9 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 - Team Meeting 2 deck on `main`: `docs/presentation-wb2/presenter.html` (opens `audience.html`; 15 slides, press F for full screen, speaker script and Q&A per slide) and `docs/slides/T4-Workbook2.pptx` (same slides as images, notes included). Who does what in the demo: `docs/demo/TEAM_MEETING_2_CHECKLIST.md`.
 - Source-to-warehouse pipeline demo on `main`: `infra/warehouse/pipeline.py` (DuckDB, 19 quality checks, run history; PR #33). Why no AWS or Airflow yet: `docs/reports/T4-TA-aws-airflow-justification.md`.
 - CI now runs agent-runtime and warehouse tests; lock refreshed; checkpoint utility accepts remote URIs (PR #32).
-- **No learned final candidate has completed reportable training, and no M1 winner exists.** M1-A is a parameter-free BM25 control, now on `main`; its 3/3 smoke run is a pipeline diagnostic, not an evaluation result. Candidate code for m1-b, m1-c, and m1-d remains on branch `m1-candidate-train-infer` with no PR. On the lab GPU, m1-b (ModernBERT) passed a 40-step feasibility smoke; m1-c (Phi-4-mini) stopped after 2 of 15 steps at about 5 min per step and still needs diagnosis; m1-d (Qwen3.5-4B) has not run.
+- **m1-b (ModernBERT selector) trained, 3 seeds, and evaluated on the QMSum test split (PR #93, `docs/reports/M1_first_model_results.md`).** 281 queries: ROUGE-1 25.90 / ROUGE-2 9.25 / ROUGE-L 17.24 vs BM25 24.66 / 8.26 / 16.88; ROUGE-1 and ROUGE-2 gains significant (paired bootstrap), ROUGE-L and BERTScore ties; 100% contract-valid; p95 863 ms vs 11 ms. Auxiliary evidence only, not the ADR-005 selection.
+- MAST judge pilot (PR #93, `models/baseline_mast/results/pilot-2026-12-04/`): substitute judge, 44/44 parsed, accuracy 0.70 / kappa 0.23 on 40 released-label traces; over-flags. Not an o1 reproduction.
+- **No M1 winner exists.** Older status below: M1-A is a parameter-free BM25 control, now on `main`; its 3/3 smoke run is a pipeline diagnostic, not an evaluation result. Candidate code for m1-b, m1-c, and m1-d remains on branch `m1-candidate-train-infer` with no PR. On the lab GPU, m1-b (ModernBERT) passed a 40-step feasibility smoke; m1-c (Phi-4-mini) stopped after 2 of 15 steps at about 5 min per step and still needs diagnosis; m1-d (Qwen3.5-4B) has not run.
 - Shared M1 evaluation harness on `main` (DAT-61 / PR #25, merge `fe188b9`, per-seed gates; follow-ups in PR #41: latency timed over every evaluated example, candidate exceptions counted as invalid outputs). No reportable candidate run yet; M1-A has run through it on the smoke split only.
 - M1-A BM25 extractive CPU baseline on `main` (DAT-58 / PR #26). Its rules were fitted only to the synthetic smoke train/dev fixtures; the smoke-holdout harness run verifies schema and integration, not generalization. It cannot be promoted or compared until the frozen, annotated product-session split and real evaluator are available.
 - **Not on `main` yet:** m1-b/m1-c/m1-d candidate runners, M2/M4 configs, any product session (`data/sessions/raw/` is empty), or `data/splits/m1_session_v1/`.
@@ -129,10 +131,10 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 **Known open PR:** #15 DAT-56 `LearningEvent` self-improvement foundation (changes requested). PR #26 is merged.
 
 **Pick up here next time (in order):**
-1. Implement the real M1 metric evaluator and wire the m1-b/c/d runners into the merged harness. A reportable run still needs this evaluator and the frozen session split.
+1. Review and merge PR #93 (m1-b training + QMSum eval + MAST judge adapter). Paste `docs/reports/M1_first_model_results.md` into final report section 4.5 (DAT-106; due 7 Dec).
 2. Record and annotate product sessions; freeze `data/splits/m1_session_v1/`. ADR-005 blocks choosing an M1 winner until then.
-3. Diagnose the m1-c GPU smoke (probably memory at 4,096 tokens on 16 GB), run m1-d, write `docs/verification/m1_candidate_feasibility.md`, open the M1 PR.
-4. Run the MAST judge (DAT-25, DAT-26, DAT-27).
+3. Train m1-c and m1-d (QLoRA; try max_seq_len 512-1024 since 4,096 spilled VRAM for m1-b) and add them to the QMSum table; this also closes DAT-57.
+4. Full MAST judge run over 1,638 records (pipeline works; about 83k prompt tokens per trace), then per-code error analysis (DAT-38, DAT-39).
 5. Resolve and complete PR #15 for the human-governed learning-memory path, and turn on branch protection for `main` (DAT-10).
 
 When you finish a feature, add one bullet here under your name and bump **Last updated**.
@@ -145,6 +147,8 @@ When you finish a feature, add one bullet here under your name and bump **Last u
 - Synchronized Linear board with git commits and automated tracking (`docs/verification/linear_git_sync.md`).
 - Workbook 1 figures: Gantt and PERT. MAST is parallel to the critical path, not on it.
 - Workbook 2, the Team Meeting 2 deck, the warehouse pipeline demo, and the CI, lock and remote-checkpoint changes (PRs #32, #33, #35).
+- m1-b ModernBERT selector: negative sampling, max_seq_len 512, 3-seed training (DAT-81), QMSum test evaluation with paired bootstrap (DAT-105, `eval/qmsum_aux_eval.py`), report section 4.5 draft (PR #93).
+- MAST judge adapter, human-consensus loader, `score_run.py`, and the 44-trace pilot (PR #93).
 - Next: see "Pick up here next time" above.
 
 ### Naman

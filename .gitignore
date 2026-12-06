@@ -59,3 +59,4 @@ mlruns/
 *.log
 .cache/
 /warehouse/
+docs/ai/PRIVATE*.md
