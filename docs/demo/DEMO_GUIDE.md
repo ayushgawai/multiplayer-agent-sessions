@@ -50,8 +50,8 @@ Slides: `docs/slides/T4-Model1-Demo.pptx` (8 slides, speaker notes with script a
 4. **Results vs baselines** (`#results`). Over all 281 held-out queries, m1-b beats Lead-3 on
    every metric. Against BM25 it gains on ROUGE-1 (+1.24) and ROUGE-2 (+1.00), and both 95%
    confidence intervals exclude zero. Every output is valid and cited. Three seeds agree within
-   0.3 points. The generator m1-c beats BM25 on all three ROUGE scores (ROUGE-L +2.81, 3 seeds); m1-d fills in
-   when its evaluation completes.
+   0.3 points. The generator m1-c beats BM25 on all three ROUGE scores (ROUGE-L +2.81, 3 seeds). The
+   larger m1-d (seed 13 so far) ties BM25, so m1-c is the generator we carry forward.
 
 ## What we can claim, and what we cannot
 
@@ -64,6 +64,7 @@ Safe to claim:
 * Averaged over 3 seeds, the m1-c generator beats BM25 on ROUGE-1, ROUGE-2 and ROUGE-L, and all
   three 95% CIs exclude zero. ROUGE-L is +2.81, from 19.20 vs 16.39. This uses strict scoring,
   where an invalid output counts as empty.
+* m1-c beats the larger m1-d (Qwen3.5-4B): the bigger base model did not help at this budget.
 
 Say plainly:
 * The ROUGE-L and BERTScore differences against BM25 are within noise.
@@ -78,6 +79,7 @@ Say plainly:
   showcase meeting, where "not attractive enough" cites span #1. m1-b cannot make that error,
   because its claims are verbatim event text. So m1-c gives the better summaries and m1-b gives
   the safer catch-ups.
+* m1-d (seed 13): ROUGE-L 17.09 vs BM25 16.39, CI includes zero, 69% valid, p95 about 22.6 s.
 
 ## Likely questions
 

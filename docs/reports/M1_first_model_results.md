@@ -139,8 +139,24 @@ summaries and m1-b gives the safer catch-ups.
 **Latency.** p95 is about 12.5 s per query (mean of the seeds), amortized over batches of 8 on the
 GPU, against 0.9 s for m1-b and 9 ms for BM25.
 
-m1-d (Qwen3.5-4B QLoRA) is trained on 3 seeds (237 steps each, about 2.8 h per seed, 8.9 GB peak).
-Its test evaluation started after m1-c finished and is running.
+## Generative candidate m1-d (Qwen3.5-4B QLoRA)
+
+Same recipe as m1-c on a larger base model: 3 seeds, 237 steps each, about 2.8 h per seed, 8.9 GB
+peak VRAM. Seed 13 is scored on the 281 test queries under the same strict contract view. Seeds 29
+and 47 are still generating.
+
+| Candidate | ROUGE-1 | ROUGE-2 | ROUGE-L | BERTScore-F1 | Valid | Latency p95 |
+|---|---|---|---|---|---|---|
+| m1-a (BM25) | 24.26 | 8.25 | 16.39 | 0.8274 | 100% | 9 ms |
+| m1-c (mean of 3 seeds) | **26.52** | **9.72** | **19.20** | 0.6682 | 76% | ~12.5 s |
+| m1-d seed 13 | 23.62 | 8.30 | 17.09 | 0.6070 | 69% | ~22.6 s |
+
+m1-d minus BM25 (paired bootstrap): ROUGE-L +0.70 [−0.91, +2.36], ROUGE-1 −0.64 [−2.75, +1.54].
+Neither interval excludes zero. On its 195 valid outputs, m1-d scores ROUGE-L 24.6 and BERTScore
+0.875 against BM25's 17.7 and 0.831 on the same queries, close to m1-c's valid-output quality. The
+gap is validity: 31% of m1-d's outputs fail the contract, against 24% for m1-c. The larger base
+model does not help at this training budget, so **m1-c is the generator we carry forward**. m1-d is
+also slower, because the GPU machine lacks the fast kernels for its attention layers.
 
 ## System integration and live demo
 
@@ -174,5 +190,6 @@ The trained model runs inside the platform, not only in the evaluation script (P
 ## Next steps
 
 1. Run m1-a and m1-b on `session_test` once annotation is done, and apply the ADR-005 ranking.
-2. Add m1-d's test results; cut m1-c's invalid outputs (duplicate-claim filter, larger generation budget).
+2. Add m1-d seeds 29 and 47; cut the generators' invalid outputs (duplicate-claim filter, larger
+   generation budget).
 3. To reduce latency, score only the BM25 top-k spans with the cross-encoder (re-ranking).

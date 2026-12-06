@@ -184,7 +184,7 @@
           ${tile("filter", "m1-a BM25", "Keyword ranking plus the fixed template. No training.", "ink", `<span class="chip">baseline</span>`)}
           ${tile("target", "m1-b ModernBERT", "Fine-tuned cross-encoder picks the events. Extractive: claims are event text.", "", `<span class="chip blue">ours</span>`)}
           ${tile("spark", "m1-c Phi-4-mini", "QLoRA generator writes the catch-up as JSON with citations.", "amber", `<span class="chip amber">ours</span>`)}
-          ${tile("spark", "m1-d Qwen3.5-4B", "QLoRA generator, same recipe. Test run in progress.", "amber", `<span class="chip amber">ours</span>`)}
+          ${tile("spark", "m1-d Qwen3.5-4B", "Same recipe, larger base. Ties BM25; m1-c wins.", "amber", `<span class="chip amber">ours</span>`)}
         </div>
         <div class="card" style="position:absolute;left:0;right:0;bottom:0;padding:26px 34px">
           <table class="mini"><thead><tr><th>Trained model</th><th>Data</th><th>Recipe</th><th>Per seed</th><th>Seeds</th></tr></thead><tbody>
@@ -260,6 +260,7 @@
         ["How many outputs are invalid, and why?", `About ${100 - M1C.valid}% per seed. Mostly a repeated claim, or JSON cut off at the 768-token generation limit. A duplicate-claim filter and a larger generation budget are the next fixes.`],
         ["Can the generator hallucinate?", "It can cite a real event that does not support its claim; the contract checks that the event exists, not that it supports the claim. That is why the annotated split measures unsupported claims. m1-b cannot make that error, so the two are complementary: m1-c writes better summaries, m1-b gives the safest catch-up."],
         ["Why is BM25 different from the previous slide?", "Different view. The previous slide scored the top-3 evidence; this one scores the full structured catch-up, the same view for both models."],
+        ["What about m1-d, the larger Qwen model?", "Seed 13 is scored: ROUGE-L 17.09 against BM25's 16.39, and that interval includes zero. On its valid outputs it is about as good as m1-c, but 31% of its outputs fail the contract, and it is slower. The larger model did not help at this budget, so m1-c is the generator we carry forward. Seeds 29 and 47 are still generating."],
         ["Latency?", "About 12.5 s per query at p95, amortised over batches of 8 on the GPU. Fine offline, too slow for join; m1-b serves the live path."]
       ]
     },
@@ -339,7 +340,7 @@
             ${[["1", "ADR-005 selection", "Critical-fact recall and citation validity on the annotated session split"],
                ["2", "Claim support", "Measure unsupported claims for the generators"],
                ["3", "More valid outputs", "Duplicate-claim filter and a larger generation budget for m1-c"],
-               ["4", "Faster m1-b", "Re-rank only BM25's top spans; add m1-d results"]].map(([n, h, p]) =>
+               ["4", "Faster m1-b", "Re-rank only BM25's top spans with the cross-encoder"]].map(([n, h, p]) =>
               `<div class="card" style="padding:24px 26px;display:flex;gap:16px"><div class="callout">${n}</div><div><div style="font:650 24px var(--display)">${h}</div><div class="muted" style="font:500 18px/1.35 var(--sans);margin-top:4px">${p}</div></div></div>`).join("")}
           </div>
         </div>`,
