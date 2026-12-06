@@ -69,8 +69,9 @@
       document.getElementById("who").textContent = `${s.speaker.toUpperCase()} · about ${s.secs} s`;
       document.getElementById("say").innerHTML = s.say.map((p) =>
         p.startsWith("CUE:") ? `<div class="cue">${p.slice(4).trim()}</div>` : `<p>${p}</p>`).join("");
-      document.getElementById("qa").innerHTML = s.qa.map(([q, a]) =>
-        `<div class="qa"><b>If asked: ${q}</b><span>${a}</span></div>`).join("");
+      const qa = ([q, a]) => `<div class="qa"><b>If asked: ${q}</b><span>${a}</span></div>`;
+      document.getElementById("qa").innerHTML = s.qa.map(qa).join("") +
+        (window.FAQ ? `<details class="faq" open><summary>Numbers to know (any slide)</summary>${window.FAQ.map(qa).join("")}</details>` : "");
       document.getElementById("notes").scrollTop = 0;
       refit();
     }
