@@ -72,7 +72,10 @@ Show: open `EDA_SUMMARY.json` and one figure.
 - API behind it: [serving/demo.py](../../serving/demo.py) `warehouse` (line 222), `warehouse_run` (line 269), `warehouse_query` (line 285; read-only, no file or network access, one statement, 200 rows).
 - UI: [client/src/components/demo/Pipeline.tsx](../../client/src/components/demo/Pipeline.tsx)
 
-Command-line alternative: `duckdb warehouse/mas.duckdb -readonly "SELECT * FROM meta.pipeline_runs ORDER BY started_at DESC LIMIT 4"`
+**Show it with real DB commands** (DuckDB CLI: `brew install duckdb`)
+- Whole tour, 7 queries: `duckdb -readonly warehouse/mas.duckdb < infra/warehouse/tour.sql` ([tour.sql](../../infra/warehouse/tour.sql)): layers, rows per source, last run per stage, 24 gates, Model 1 results (same numbers as the deck), MAST failure modes, who did what in the demo session.
+- Interactive: `duckdb -readonly warehouse/mas.duckdb`, then `.tables`, `DESCRIBE marts.fact_m1_eval;`, or paste any block from `tour.sql`.
+- Browser explorer: `duckdb -ui warehouse/mas.duckdb` opens DuckDB's own UI at http://localhost:4213 (table tree on the left, SQL cells on the right). Needs internet the first time. Close the demo's Run pipeline first, since the UI opens the file for writing.
 
 ## 3. Platform (3 min)
 
