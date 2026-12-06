@@ -1,20 +1,15 @@
 import { useMemo, useState } from "react";
+import story from "../../data/team-story.json";
 import { demoApi, type LiveCatchup } from "../../lib/demoApi";
 import { CatchupView } from "./CatchupView";
 
-// A short multiplayer session: two humans and two agents editing one launch plan.
-const SAMPLE = `Priya (author): Goal for today is the launch checklist for the payments page. I'll own the copy, the agents handle QA and the release notes.
-Planner agent: Plan: 1) audit the checkout copy, 2) run the regression suite, 3) draft release notes, 4) get sign-off from Marco.
-QA agent: Started the regression suite on the staging build.
-Marco (reviewer): I reviewed the pricing table. We decided to keep the annual discount at 15 percent, not 20.
-QA agent: Regression suite finished: 212 passed, 3 failed. The failures are all in the refund flow.
-QA agent: The refund flow is blocked until the payments API team fixes the currency rounding bug.
-Planner agent: Release notes draft is done and linked in the doc.
-Marco (reviewer): Decision: we ship the payments page on Thursday even if refunds stay behind a feature flag.
-Priya (author): Marco will sign off on the final copy tomorrow, and Dana will update the support macros.
-QA agent: I am re-running the three refund tests every hour and will post when they pass.`;
-
-const QUERY = "I just joined. What was decided, and what is still blocked?";
+// The team story from the workspace tab, one event per line.
+const PEOPLE = story.people as Record<string, { name: string }>;
+const SAMPLE = [...story.events]
+  .sort((x, y) => x.time.localeCompare(y.time))
+  .map((e) => `${PEOPLE[e.actor]?.name}: ${e.text}`)
+  .join("\n");
+const QUERY = story.query;
 
 type Result = (LiveCatchup & { latency_ms: number }) | { error: string };
 

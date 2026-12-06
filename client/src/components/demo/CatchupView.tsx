@@ -1,4 +1,4 @@
-import { CATEGORIES, CATEGORY_LABEL, type Catchup } from "../../lib/demoApi";
+import { CATEGORIES, CATEGORY_STYLE, type Catchup } from "../../lib/demoApi";
 
 interface Props {
   catchup: Catchup;
@@ -16,30 +16,36 @@ export function CatchupView({ catchup, position, eventText, onCite }: Props): JS
     return <p className="muted">No claims.</p>;
   }
   return (
-    <div className="catchup">
-      {sections.map((category) => (
-        <div key={category} className={`catchup-section cat-${category}`}>
-          <div className="catchup-heading">{CATEGORY_LABEL[category]}</div>
-          <ul>
+    <div className="ws-cats catchup">
+      {sections.map((category, ci) => {
+        const style = CATEGORY_STYLE[category];
+        return (
+          <div key={category} className="ws-cat" style={{ ["--cat" as string]: style.color }}>
+            <div className="ws-cat-head">
+              <span className="ws-glyph">{style.glyph}</span>
+              {style.label}
+            </div>
             {(catchup[category] ?? []).map((claim, i) => (
-              <li key={i}>
-                <span className="claim-text">{claim.text}</span>{" "}
-                {claim.source_event_ids.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`cite ${position[id] === undefined ? "cite-bad" : ""}`}
-                    title={eventText?.[id] ?? (position[id] === undefined ? "Not an event in this session" : id)}
-                    onClick={() => onCite?.(id)}
-                  >
-                    {position[id] === undefined ? `? ${id}` : `#${position[id]}`}
-                  </button>
-                ))}
-              </li>
+              <div key={i} className="ws-claim ws-claim-cite" style={{ animationDelay: `${(ci * 3 + i) * 50}ms` }}>
+                <span className="ws-claim-text">{claim.text}</span>
+                <span>
+                  {claim.source_event_ids.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`cite ${position[id] === undefined ? "cite-bad" : ""}`}
+                      title={eventText?.[id] ?? (position[id] === undefined ? "Not an event in this session" : id)}
+                      onClick={() => onCite?.(id)}
+                    >
+                      {position[id] === undefined ? `? ${id}` : `#${position[id]}`}
+                    </button>
+                  ))}
+                </span>
+              </div>
             ))}
-          </ul>
-        </div>
-      ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

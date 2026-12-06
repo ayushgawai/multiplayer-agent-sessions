@@ -174,7 +174,9 @@ The trained model runs inside the platform, not only in the evaluation script (P
 * **Latency.** On a laptop CPU, m1-b answers a 12-event session in about 0.1 s once loaded, and in
   about 2.5 s for the first request after start-up.
 
-`scripts/demo.sh` starts the whole stack and seeds a session with two people and three agents.
+`scripts/demo.sh` starts the whole stack and seeds the team story: five people and five agents
+across four sessions (`client/src/data/team-story.json`). The team workspace view replays that day,
+and a late joiner gets a live, cited catch-up from m1-b.
 `docs/demo/DEMO_GUIDE.md` has the talk track.
 
 ## Limitations

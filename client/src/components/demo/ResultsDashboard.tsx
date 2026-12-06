@@ -26,22 +26,13 @@ export function ResultsDashboard(): JSX.Element {
   const sel = r.selection;
   const boot = sel?.paired_bootstrap ?? {};
   const b = (m: string): BootstrapCI | undefined => boot[`m1-b_minus_m1-a_${m}`];
-  const m1bMean = sel?.table.find((t) => t.candidate.includes("mean"));
-  const gl = r.generators["m1-c"]?.summary?.paired_bootstrap["m1-c_minus_m1-a_rouge_l"];
 
   return (
     <div className="results">
-      <div className="kpis">
-        <Kpi label="ROUGE-1 gain over BM25, m1-b" value={`+${fmt(b("rouge_1")?.mean_diff)}`} sub={ci(b("rouge_1"))} good />
-        <Kpi label="ROUGE-2 gain over BM25, m1-b" value={`+${fmt(b("rouge_2")?.mean_diff)}`} sub={ci(b("rouge_2"))} good />
-        <Kpi label="m1-b outputs valid and cited" value={pct(m1bMean?.schema_valid_rate)} sub="every claim traces to a transcript span" good />
-        {gl ? (
-          <Kpi label="ROUGE-L gain over BM25, m1-c generator" value={`+${fmt(gl.mean_diff)}`} sub={ci(gl)} good />
-        ) : (
-          <Kpi label="Seeds" value="3" sub="13, 29, 47: independent full runs" />
-        )}
-      </div>
+      <Scoreboard r={r} />
 
+      <details className="more">
+        <summary>Full tables, confidence intervals, training and the MAST pilot</summary>
       <section className="card">
         <h2>Model 1 catch-up on held-out meetings (QMSum test, {sel?.n_examples ?? "–"} queries)</h2>
         <p className="small muted">
@@ -205,20 +196,84 @@ export function ResultsDashboard(): JSX.Element {
         )}
         . QMSum is supporting evidence; final model selection uses the annotated product-session split.
       </p>
+      </details>
     </div>
   );
 }
 
-const ci = (c: BootstrapCI | undefined): string =>
-  c ? `95% CI [${fmt(c.ci95_low)}, ${fmt(c.ci95_high)}]` : "";
 const pct = (v: number | string | undefined): string => (typeof v === "number" ? `${Math.round(v * 100)}%` : "–");
 
-function Kpi({ label, value, sub, good }: { label: string; value: string; sub: string; good?: boolean }): JSX.Element {
+type Bar = { label: string; value: number; ours: boolean };
+
+function Bars({ bars, max }: { bars: Bar[]; max: number }): JSX.Element {
   return (
-    <div className={`card kpi ${good ? "kpi-good" : ""}`}>
-      <div className="kpi-value">{value}</div>
-      <div className="kpi-label">{label}</div>
-      <div className="small muted">{sub}</div>
+    <div className="sb-bars">
+      {bars.map((b, i) => (
+        <div key={b.label} className={`sb-row ${b.ours ? "ours" : ""}`}>
+          <span className="sb-label">{b.label}</span>
+          <span className="sb-track">
+            <span className="sb-fill" style={{ width: `${(100 * b.value) / max}%`, animationDelay: `${i * 120}ms` }} />
+          </span>
+          <span className="sb-val">{b.value.toFixed(1)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The headline numbers as pictures; everything else sits in the details below. */
+function Scoreboard({ r }: { r: Results }): JSX.Element {
+  const row = (t: TableRow[] | undefined, f: (c: string) => boolean): TableRow | undefined => t?.find((x) => f(x.candidate));
+  const sel = r.selection?.table;
+  const selBars: Bar[] = [
+    { label: "Lead-3", value: row(sel, (c) => c === "lead-3")?.rouge_1 ?? 0, ours: false },
+    { label: "BM25", value: row(sel, (c) => c.startsWith("m1-a"))?.rouge_1 ?? 0, ours: false },
+    { label: "m1-b (ours)", value: row(sel, (c) => c.startsWith("m1-b") && c.includes("mean"))?.rouge_1 ?? 0, ours: true },
+  ];
+  const genBars: Bar[] = [];
+  const c = r.generators["m1-c"]?.summary?.table;
+  const d = r.generators["m1-d"]?.summary?.table;
+  const bm = row(c, (x) => x.startsWith("m1-a"));
+  if (bm) genBars.push({ label: "BM25", value: bm.rouge_l, ours: false });
+  const cm = row(c, (x) => x.includes("mean"));
+  if (cm) genBars.push({ label: "m1-c (ours)", value: cm.rouge_l, ours: true });
+  const dm = row(d, (x) => x.includes("mean"));
+  if (dm) genBars.push({ label: dm.candidate.includes("of 3") ? "m1-d (ours)" : "m1-d (1 seed)", value: dm.rouge_l, ours: true });
+  const selGain = r.selection?.paired_bootstrap["m1-b_minus_m1-a_rouge_1"];
+  const genGain = r.generators["m1-c"]?.summary?.paired_bootstrap["m1-c_minus_m1-a_rouge_l"];
+  const valid = row(sel, (x) => x.startsWith("m1-b") && x.includes("mean"))?.schema_valid_rate;
+  const validPct = typeof valid === "number" ? Math.round(valid * 100) : 0;
+  return (
+    <div className="sb">
+      <section className="sb-card">
+        <h3>Finding what matters</h3>
+        <p className="sb-sub">ROUGE-1 of the 3 events each model picks, {r.selection?.n_examples ?? 281} held-out meetings</p>
+        <Bars bars={selBars} max={30} />
+        {selGain && <Gain d={selGain} />}
+      </section>
+      <section className="sb-card">
+        <h3>Writing the catch-up</h3>
+        <p className="sb-sub">ROUGE-L of the full catch-up; a broken output scores zero</p>
+        <Bars bars={genBars} max={24} />
+        {genGain && <Gain d={genGain} />}
+      </section>
+      <section className="sb-card sb-ring-card">
+        <h3>Every claim cited</h3>
+        <svg viewBox="0 0 120 120" className="sb-ring" role="img" aria-label={`${validPct}% of m1-b outputs valid and cited`}>
+          <circle cx="60" cy="60" r="50" className="sb-ring-bg" />
+          <circle cx="60" cy="60" r="50" className="sb-ring-fg" style={{ strokeDasharray: `${(validPct / 100) * 314} 314` }} />
+          <text x="60" y="68" textAnchor="middle">{validPct}%</text>
+        </svg>
+        <p className="sb-sub">of m1-b catch-ups pass the contract: each claim points to a real event</p>
+      </section>
+    </div>
+  );
+}
+
+function Gain({ d }: { d: BootstrapCI }): JSX.Element {
+  return (
+    <div className="sb-gain">
+      <strong>+{fmt(d.mean_diff)}</strong> over BM25, 95% CI {fmt(d.ci95_low)} to {fmt(d.ci95_high)}
     </div>
   );
 }

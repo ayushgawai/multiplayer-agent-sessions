@@ -82,16 +82,16 @@
     return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Instrument Sans" font-size="17" fill="#767a85">${axis}${body}</svg>`;
   }
 
-  /* catch-up card drawn from the seeded demo session (scripts/seed_demo_session.py, m1-b output) */
+  /* catch-up card: m1-b output on the team story (client/src/data/team-story.json), chips = event order */
   const CAT = [
-    ["Completed", "#13936a", [["Regression suite finished: 212 passed, 3 failed, all in the refund flow.", 7], ["Release notes draft is done and linked in the doc.", 9]]],
-    ["Blocked", "#d6452a", [["The refund flow is blocked until the payments API fixes the rounding bug.", 8]]],
-    ["Decisions", "#6b3fd4", [["We decided to keep the annual discount at 15 percent, not 20.", 6], ["We ship the payments page on Thursday, refunds behind a flag.", 11]]],
-    ["Pending", "#8a5208", [["Marco signs off on the final copy tomorrow.", 12]]]
+    ["Completed", "#13936a", [["Test run finished: m1-c beats BM25 on ROUGE-L by 2.81 points.", 6], ["Routing done: 9 tasks, 4 sent to agents and 5 to people.", 7]]],
+    ["Blocked", "#d6452a", [["Status labels are blocked on the two sessions with missing event logs.", 14]]],
+    ["Decisions", "#6b3fd4", [["m1-b serves the live join path; m1-c stays offline.", 16], ["We keep the three status labels and drop the partial label.", 18]]],
+    ["Pending", "#8a5208", [["Pramod, please add the m1-d numbers to the results table.", 22]]]
   ];
   const cite = (n) => `<span style="display:inline-block;margin-left:8px;padding:1px 10px;border-radius:999px;border:1.5px solid #c8d0ff;background:var(--blue-soft);color:var(--blue-ink);font:700 16px var(--mono)">#${n}</span>`;
   const catchCard = (top, left, width) => `<div class="card" style="position:absolute;left:${left}px;top:${top}px;width:${width}px;padding:26px 30px">
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="label">While you were away</span><span class="chip blue" style="margin-left:auto;font-size:16px">m1-b · 93 ms</span></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span class="label">While you were away</span><span class="chip blue" style="margin-left:auto;font-size:16px">m1-b · 0.3 s</span></div>
     ${CAT.map(([h, c, items]) => `<div style="margin-top:12px"><div style="font:700 21px var(--sans);color:${c}">${h}</div>
       ${items.map(([t, n]) => `<div style="font:500 19px/1.4 var(--sans);color:var(--ink2);margin-top:4px">${t}${cite(n)}</div>`).join("")}</div>`).join("")}
   </div>`;
@@ -162,10 +162,10 @@
           <div class="strip blue" style="margin-top:14px">${I("shield", 30)}<span>Contract <span class="mono" style="font-size:21px">m1-output-v1</span>: a claim must cite an event that exists, or the output is rejected</span></div>
         </div>
         ${catchCard(0, 840, 840)}
-        <div class="strip ink" style="position:absolute;left:0;right:0;bottom:0">${I("play", 28)}<span>Real output from our running platform: a seeded session with 2 people, 3 agents and 14 events</span></div>`,
+        <div class="strip ink" style="position:absolute;left:0;right:0;bottom:0">${I("play", 28)}<span>Real m1-b output on our team's demo day: 5 people, 5 agents, 4 sessions, 22 events</span></div>`,
       say: [
         "The catch-up answers four questions: what was completed, what is in progress or blocked, what was decided, and what is still pending.",
-        "On the right is a real output from our running system, on a session with two people and three agents. Each chip is the sequence number of the event the claim comes from, so the late joiner can check it in one click.",
+        "On the right is real output from our running system, on our own team's demo day: five people and five agents across four sessions. Each chip is the sequence number of the event the claim comes from, so the late joiner can check it in one click.",
         "We froze this as a contract before training anything. A validator rejects any output that cites an event that does not exist, so every model is held to the same rule."
       ],
       qa: [
@@ -272,7 +272,7 @@
       html: `
         <div style="position:absolute;left:0;right:0;top:0">${flowSVG()}</div>
         <div style="position:absolute;left:0;top:240px;width:1000px">
-          <div class="win"><div class="bar"><i></i><i></i><i></i><b>Live session</b><span class="role">Catch me up · real API</span></div><img src="figures/live_catchup.png" alt="Catch me up panel with cited claims" style="height:410px;object-fit:cover;object-position:top"></div>
+          <div class="win"><div class="bar"><i></i><i></i><i></i><b>Team workspace</b><span class="role">4 sessions · one event log · relevance from the model</span></div><img src="figures/workspace_timeline.png" alt="Timeline of four sessions with the events the model ranked highest glowing" style="height:410px;object-fit:cover;object-position:top"></div>
         </div>
         <div style="position:absolute;left:1080px;right:0;top:250px;display:flex;flex-direction:column;gap:26px">
           ${[["users", "Catch-up on join", "The join call returns the catch-up. If the model is down, join still works."],
@@ -295,26 +295,28 @@
     /* ================= 6 · Demo ================= */
     {
       arc: 3, num: "6", kicker: "Live demo", rubric: "Model 1 · demo", speaker: "Ayush", secs: 120,
-      title: "Demo: four tabs, one story",
+      title: "Demo: one team, one late joiner",
       html: `
         <div style="position:absolute;left:0;top:0;width:1060px">
-          <div class="win"><div class="bar"><i></i><i></i><i></i><b>Catch-up explorer</b><span class="role">held-out meeting · models side by side</span></div><img src="figures/explorer.png" alt="Explorer comparing BM25, m1-b and m1-c on a held-out meeting" style="height:640px;object-fit:cover;object-position:top left"></div>
+          <div class="win"><div class="bar"><i></i><i></i><i></i><b>Pramod's new thread</b><span class="role">live answer from m1-b · every claim cited</span></div><img src="figures/workspace_catchup.png" alt="Catch-up for Pramod grouped into done, in progress, blocked and decided" style="height:640px;object-fit:cover;object-position:top left"></div>
         </div>
         <div style="position:absolute;left:1130px;right:0;top:0;display:flex;flex-direction:column;gap:24px">
-          ${[["1", "Live session", "Join late, read 'While you were away', press Catch me up, click a chip"],
-             ["2", "Try it live", "Edit a session, both models answer in real time"],
-             ["3", "Catch-up explorer", "281 held-out queries, models side by side, wins and losses"],
-             ["4", "Results vs baselines", "The numbers from the last two slides, read from result files"]].map(([n, h, p]) =>
+          ${[["1", "Team workspace", "The day replays across four sessions; Pramod joins, asks, and picks up a task"],
+             ["2", "Live session", "The same story in the session service: the catch-up arrives with the join"],
+             ["3", "Results", "The scoreboard from the last two slides, read from result files"],
+             ["4", "Explorer", "281 held-out queries, models side by side, wins and losses"]].map(([n, h, p]) =>
             `<div style="display:flex;gap:18px;align-items:flex-start"><div class="callout">${n}</div><div><div style="font:650 27px var(--display)">${h}</div><div class="muted" style="font:500 19px/1.35 var(--sans);margin-top:4px">${p}</div></div></div>`).join("")}
           <div class="strip ink" style="margin-top:8px">${I("play", 26)}<span class="mono" style="font-size:21px">scripts/demo.sh</span></div>
         </div>`,
       say: [
-        "CUE: switch to the browser at localhost:5173, Live session tab. Join with the printed session id and code as Late joiner.",
-        "Here is the session: two people and three agents. I join late, and the catch-up is already there. Every chip is an event number; I click it and land on that event.",
-        "CUE: Try it live tab. Add a line: 'Marco (reviewer): We decided to delay the launch to Monday.' Press Catch me up.",
-        "The new decision shows up, cited. Both models run live.",
-        "CUE: Catch-up explorer. It opens on qmsum_test_27_s0.",
-        "This is a held-out meeting the models never saw. BM25 grabs openers like 'Okay, this is our product'. m1-b finds the spans about colour and shape, evidence ROUGE-1 41.5 against 14.3. m1-c writes a clean summary with citations.",
+        "CUE: browser at localhost:5173, Team workspace tab. It replays the day.",
+        "This is our team's demo day. Four sessions run at once: Ayush on the model, Manav on the editor, Shriram on the agent runtime, Naman on data. People and agents write to one event log. The dashed lines are hand-offs, where one session passes context to another. Pramod was away for seven hours.",
+        "CUE: Join as Pramod. The question types itself. Press Catch me up.",
+        "The model reads all 22 events across the four sessions. The glow shows how relevant it found each one. A third of a second later Pramod has his catch-up: done, in progress, blocked, decided, to do. Hover a claim and its event lights up on the timeline.",
+        "CUE: Pick up the m1-d task. Pramod's own event lands on the timeline: he has resumed work. Switch to Baseline and ask again to compare.",
+        "CUE: Live session tab. Join with the printed id and code as Pramod.",
+        "Same story inside the real session service. The catch-up comes back with the join call itself.",
+        "CUE: Explorer, which opens on qmsum_test_27_s0: a held-out meeting. m1-b finds the spans about colour and shape, evidence ROUGE-1 41.5 against 14.3 for BM25.",
         "CUE: Results tab, then back to slides."
       ],
       qa: [

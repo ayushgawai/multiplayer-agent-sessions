@@ -18,7 +18,7 @@ The script starts four services and prints a session id and join code:
 | Model serving | 8001 | M1 catch-up API (`/v1/models/m1/predict`) and demo API (`/v1/demo/*`) |
 | Session service | 8000 | Event log, join, rollback, live stream. On join it asks serving for the catch-up |
 | CRDT server | 1234 | Shared document editing |
-| Web client | 5173 | The four demo tabs |
+| Web client | 5173 | The demo tabs |
 
 Needs Python 3.10+ and Node 20+. m1-b runs live only when its checkpoint is present at
 `checkpoints/m1-b/seed-13/step-3324/` (model.safetensors, config.json, tokenizer files; about
@@ -34,24 +34,24 @@ Slides: `docs/slides/T4-Model1-Demo.pptx` (8 slides, speaker notes with script a
 
 ## Five-minute talk track
 
-1. **Live session** (`#session`). Join with the printed id and code as "Late joiner". The
-   "While you were away" box is the model's catch-up, returned by the join call itself. Press
-   **Catch me up** and switch between m1-b and m1-a. Point at the chips: `#8` is event 8 in the
-   log below, and the model can only cite events that exist.
-2. **Try it live** (`#tryit`). Edit the transcript, for example add "Marco (reviewer): We
-   decided to delay the launch to Monday", and press Catch me up. Both models run live. On a
-   short session both catch-ups are similar. The ranking at the bottom shows the difference:
-   BM25 scores keyword matches only, while m1-b grades every event.
-3. **Catch-up explorer** (`#explorer`). Held-out QMSum test meetings that were never used in
-   training. It opens on a long meeting where the difference is clear (`qmsum_test_27_s0`:
-   evidence ROUGE-1 41.5 for m1-b vs 14.3 for BM25). Click a citation chip to jump to the span in
-   the transcript. The bars show each model's relevance score. The list shows wins, ties and
-   losses honestly, so pick a loss too if asked.
-4. **Results vs baselines** (`#results`). Over all 281 held-out queries, m1-b beats Lead-3 on
-   every metric. Against BM25 it gains on ROUGE-1 (+1.24) and ROUGE-2 (+1.00), and both 95%
-   confidence intervals exclude zero. Every output is valid and cited. Three seeds agree within
-   0.3 points. The generator m1-c beats BM25 on all three ROUGE scores (ROUGE-L +2.81, 3 seeds). The
-   larger m1-d (seed 13 so far) ties BM25, so m1-c is the generator we carry forward.
+1. **Team workspace** (`#workspace`, opens first). Our own demo day replays: Ayush, Manav,
+   Shriram and Naman work in four sessions with five agents, all writing to one event log. Dashed
+   lines are hand-offs between sessions. Pramod was away (pink band).
+   * Press **Join as Pramod**. His question types itself; press **Catch me up**.
+   * The real m1-b model reads all 22 events (0.3 s). The glow on the timeline is each event's
+     relevance score. The catch-up groups claims into done, in progress, blocked, decided, to do.
+   * Hover a claim: its event lights up. Press **Pick up** on a to-do: Pramod's own event lands
+     on the timeline, so he has resumed work. Switch to **Baseline** and ask again to compare.
+2. **Live session** (`#session`). The same story inside the real session service. Join with the
+   printed id and code as "Pramod": "While you were away" comes back with the join call itself.
+   **Catch me up** reruns it with either model; each chip is the cited event's number.
+3. **Results** (`#results`). Three pictures: m1-b finds better evidence than BM25 and Lead-3
+   (ROUGE-1 +1.24, CI above zero), the m1-c generator writes better catch-ups than BM25 (ROUGE-L
+   +2.81 over 3 seeds, CI above zero; m1-d ties BM25), and 100% of m1-b's claims are cited. Open
+   the details for the full tables.
+4. **Explorer** (`#explorer`). Held-out QMSum test meetings never used in training. It opens on
+   `qmsum_test_27_s0`: evidence ROUGE-1 41.5 for m1-b vs 14.3 for BM25. Pick a loss too if asked.
+5. **Playground** (`#tryit`), only if asked: edit any line of the story and both models answer live.
 
 ## What we can claim, and what we cannot
 
@@ -98,7 +98,9 @@ Say plainly:
 
 * Backend: `serving/adapters/m1.py` (live models), `serving/demo.py` (demo API),
   `session-service/app/routes/sessions.py` (catch-up on join)
-* Frontend: `client/src/components/demo/`, `client/src/components/CatchMeUp.tsx`
+* Frontend: `client/src/components/workspace/Workspace.tsx`, `client/src/components/demo/`,
+  `client/src/components/CatchMeUp.tsx`
+* Demo story (people, sessions, events, files): `client/src/data/team-story.json`
 * Slides: `docs/presentation-m1/`, `docs/slides/T4-Model1-Demo.pptx`
 * Scripts: `scripts/demo.sh`, `scripts/demo_cli.py`, `scripts/seed_demo_session.py`,
   `scripts/export_m1b_outputs.py`

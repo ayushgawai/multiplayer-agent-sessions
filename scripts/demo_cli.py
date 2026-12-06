@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import textwrap
 from pathlib import Path
@@ -77,18 +78,14 @@ def show_example(example_id: str | None) -> None:
 def show_live() -> None:
     from adapters import m1
 
-    lines = [
-        ("instruction", "Priya (author): Goal: launch checklist for the payments page."),
-        ("arbitration", "Marco (reviewer): We decided to keep the annual discount at 15 percent."),
-        ("tool_result", "QA agent: Regression suite finished: 212 passed, 3 failed, all in the refund flow."),
-        ("agent_step", "QA agent: The refund flow is blocked until the payments API fixes the rounding bug."),
-        ("instruction", "Priya (author): Marco will sign off on the final copy tomorrow."),
-    ]
+    story = json.loads((ROOT / "client" / "src" / "data" / "team-story.json").read_text(encoding="utf-8"))
+    names = {k: p["name"] for k, p in story["people"].items()}
+    lines = [(e["type"], f"{names[e['actor']]}: {e['text']}") for e in sorted(story["events"], key=lambda e: e["time"])]
     events = [{"event_id": f"e{i}", "event_type": t, "text": x} for i, (t, x) in enumerate(lines)]
     for candidate in ("m1-a", "m1-b"):
         rule(f"Live catch-up, {candidate}")
         try:
-            out = m1.predict({"events": events, "query": "What was decided and what is blocked?"}, {"candidate": candidate})
+            out = m1.predict({"events": events, "query": story["query"]}, {"candidate": candidate})
         except m1.CandidateUnavailable as exc:
             print(f"  unavailable here: {exc}")
             continue

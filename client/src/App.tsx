@@ -5,20 +5,22 @@ import { SessionView } from "./components/SessionView";
 import { DemoExplorer } from "./components/demo/DemoExplorer";
 import { ResultsDashboard } from "./components/demo/ResultsDashboard";
 import { TryIt } from "./components/demo/TryIt";
+import { Workspace } from "./components/workspace/Workspace";
 import { getApiClient } from "./lib/api";
 import type { Identity } from "./lib/session";
 
 const TABS = [
-  { id: "results", label: "Results vs baselines" },
-  { id: "explorer", label: "Catch-up explorer" },
-  { id: "tryit", label: "Try it live" },
+  { id: "workspace", label: "Team workspace" },
   { id: "session", label: "Live session" },
+  { id: "results", label: "Results" },
+  { id: "explorer", label: "Explorer" },
+  { id: "tryit", label: "Playground" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
 function initialTab(): Tab {
   const hash = window.location.hash.replace("#", "");
-  return (TABS.find((t) => t.id === hash)?.id ?? "results") as Tab;
+  return (TABS.find((t) => t.id === hash)?.id ?? "workspace") as Tab;
 }
 
 export function App(): JSX.Element {
@@ -42,7 +44,8 @@ export function App(): JSX.Element {
           </button>
         ))}
       </nav>
-      <main className={tab === "session" ? "" : "wide"}>
+      <main className={tab === "session" ? "" : tab === "workspace" ? "wide full" : "wide"}>
+        {tab === "workspace" && <Workspace />}
         {tab === "results" && <ResultsDashboard />}
         {tab === "explorer" && <DemoExplorer />}
         {tab === "tryit" && <TryIt />}

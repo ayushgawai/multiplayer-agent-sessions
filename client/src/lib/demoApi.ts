@@ -12,6 +12,15 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   pending_actions: "Pending actions",
 };
 
+/** Short label, colour and glyph per category, for the visual catch-up views. */
+export const CATEGORY_STYLE: Record<Category, { label: string; color: string; glyph: string }> = {
+  completed: { label: "Done", color: "#2B8A3E", glyph: "✓" },
+  in_progress: { label: "In progress", color: "#1971C2", glyph: "◐" },
+  blocked: { label: "Blocked", color: "#C92A2A", glyph: "■" },
+  decisions: { label: "Decided", color: "#6741D9", glyph: "◆" },
+  pending_actions: { label: "To do", color: "#D9480F", glyph: "○" },
+};
+
 export interface Claim {
   text: string;
   source_event_ids: string[];

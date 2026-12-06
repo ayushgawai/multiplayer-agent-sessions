@@ -54,7 +54,10 @@ echo "Starting model serving on :8001 (live M1 candidate: $CANDIDATE)"
 (cd "$ROOT/serving" && M1_CANDIDATE=$CANDIDATE exec "$VENV/bin/python" -m uvicorn serve:app --port 8001) >"$LOGS/serving.log" 2>&1 &
 PIDS+=($!)
 echo "Starting session service on :8000"
-(cd "$ROOT/session-service" && M1_SERVING_URL=http://localhost:8001 M1_CANDIDATE=$CANDIDATE exec "$VENV/bin/python" -m uvicorn app.main:app --port 8000) >"$LOGS/session.log" 2>&1 &
+# A file database, not the in-memory default: in-memory SQLite shares one connection across
+# threads, and the client's stream + event fetch on join can crash it.
+rm -f "$ROOT/tmp/demo-session.db"
+(cd "$ROOT/session-service" && DATABASE_URL="sqlite+pysqlite:///$ROOT/tmp/demo-session.db" M1_SERVING_URL=http://localhost:8001 M1_CANDIDATE=$CANDIDATE exec "$VENV/bin/python" -m uvicorn app.main:app --port 8000) >"$LOGS/session.log" 2>&1 &
 PIDS+=($!)
 echo "Starting CRDT server on :1234"
 (cd "$ROOT/crdt-server" && exec npx tsx src/main.ts) >"$LOGS/crdt.log" 2>&1 &
@@ -78,14 +81,15 @@ cat <<EOF
 
 Demo is running.  Open http://localhost:5173
 
-  Results vs baselines   http://localhost:5173/#results
-  Catch-up explorer      http://localhost:5173/#explorer
-  Try it live            http://localhost:5173/#tryit
+  Team workspace         http://localhost:5173/#workspace
   Live session           http://localhost:5173/#session
-      join as a late joiner:  session id  $SID
+      join as Pramod:         session id  $SID
                               join code   $CODE
+  Results                http://localhost:5173/#results
+  Explorer               http://localhost:5173/#explorer
+  Playground             http://localhost:5173/#tryit
 
 Live catch-up model: $CANDIDATE.  Logs: $LOGS.  Press Ctrl-C to stop.
 EOF
-[ "${NO_OPEN:-0}" = "1" ] || { command -v open >/dev/null && open "http://localhost:5173/#results"; } || true
+[ "${NO_OPEN:-0}" = "1" ] || { command -v open >/dev/null && open "http://localhost:5173/#workspace"; } || true
 wait
