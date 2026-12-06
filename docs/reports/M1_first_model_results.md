@@ -101,32 +101,33 @@ planned ablation. 542 of 1,255 training examples were truncated to fit it.
 
 **Evaluation.** Strict contract view on the same 281 test queries. An output that fails the
 contract (unparseable JSON, a duplicate claim, an unknown citation) scores as empty text. BM25 is
-scored on its own full structured catch-up, the same view. Seed 13 results; the other seeds are
-still running:
+scored on its own full structured catch-up, the same view. All three seeds:
 
 | Candidate | ROUGE-1 | ROUGE-2 | ROUGE-L | BERTScore-F1 | Valid |
 |---|---|---|---|---|---|
 | m1-a (BM25) | 24.26 | 8.25 | 16.39 | 0.8274 | 100% |
-| m1-c seed 13 | **27.11** | **9.80** | **19.58** | 0.6767 | 77% |
+| m1-c seed 13 | 27.11 | 9.80 | 19.58 | 0.6767 | 77% |
+| m1-c seed 29 | 26.06 | 9.56 | 19.00 | 0.6667 | 76% |
+| m1-c seed 47 | 26.38 | 9.79 | 19.02 | 0.6613 | 75% |
+| **m1-c (mean of 3 seeds)** | **26.52** | **9.72** | **19.20** | 0.6682 | 76% |
 
-Paired bootstrap, m1-c minus BM25:
+Paired bootstrap, m1-c (mean of 3 seeds) minus BM25, 2,000 resamples:
 
-| Metric | Difference | 95% CI |
-|---|---|---|
-| ROUGE-1 | +2.86 | [+0.73, +4.90] |
-| ROUGE-2 | +1.56 | [+0.20, +2.88] |
-| ROUGE-L | +3.19 | [+1.55, +4.81] |
+| Metric | Difference | 95% CI | Resamples above zero |
+|---|---|---|---|
+| ROUGE-1 | +2.26 | [+0.53, +4.07] | 99.3% |
+| ROUGE-2 | +1.47 | [+0.18, +2.74] | 98.7% |
+| ROUGE-L | +2.81 | [+1.34, +4.30] | 100% |
 
 All three intervals exclude zero, ROUGE-L included. m1-b's ROUGE-L gain did not reach
-significance.
+significance. The seeds differ by at most 1.05 ROUGE-1 and 0.58 ROUGE-L.
 
-**Why BERTScore is lower.** Every invalid output scores 0. On the 217 valid outputs (77%), m1-c
-scores BERTScore 0.876 against BM25's 0.829 on the same queries. On those queries, ROUGE-1 is
-35.1 vs 24.8 and ROUGE-L is 25.4 vs 17.1.
+**Why BERTScore is lower.** Every invalid output scores 0. On the valid outputs alone (212 to 217
+per seed), m1-c averages BERTScore 0.876 against BM25's 0.830 on the same queries, ROUGE-1 34.8
+against 24.7, and ROUGE-L 25.2 against 17.0.
 
-**Failure modes.**
-* 42 outputs repeat a claim.
-* 22 are not parseable JSON, mostly because they were cut off at the 768-token generation limit.
+**Failure modes.** About 24% of outputs per seed are invalid. Most repeat a claim. Fewer are JSON
+cut off at the 768-token generation limit (on seed 13: 42 duplicates, 22 unparseable).
 
 **Caveat: faithfulness.** The contract checks that every cited event exists. It does not check
 that the event supports the claim. In the explorer's showcase meeting, m1-c's claim "the
@@ -135,11 +136,11 @@ error, because each of its claims is an event's own text. Claim-level support is
 annotated session split measures (unsupported-claim rate). So on QMSum, m1-c gives the better
 summaries and m1-b gives the safer catch-ups.
 
-**Latency.** p95 is 13.5 s per query, amortized over batches of 8 on the GPU, against 0.9 s for
-m1-b and 11 ms for BM25.
+**Latency.** p95 is about 12.5 s per query (mean of the seeds), amortized over batches of 8 on the
+GPU, against 0.9 s for m1-b and 9 ms for BM25.
 
 m1-d (Qwen3.5-4B QLoRA) is trained on 3 seeds (237 steps each, about 2.8 h per seed, 8.9 GB peak).
-Its test evaluation is running.
+Its test evaluation started after m1-c finished and is running.
 
 ## System integration and live demo
 
@@ -168,10 +169,10 @@ The trained model runs inside the platform, not only in the evaluation script (P
 * Training labels are weak lexical-overlap labels. Part of m1-b's ROUGE-1/2 gain may come from
   learning that same overlap signal.
 * The ADR-005 winner selection (critical-fact recall, citation validity, status accuracy) needs
-  the annotated `session_test` split. m1-c and m1-d (QLoRA generators) are not trained yet.
+  the annotated `session_test` split.
 
 ## Next steps
 
 1. Run m1-a and m1-b on `session_test` once annotation is done, and apply the ADR-005 ranking.
-2. Train m1-c and m1-d with the same seeds and add them to this table.
+2. Add m1-d's test results; cut m1-c's invalid outputs (duplicate-claim filter, larger generation budget).
 3. To reduce latency, score only the BM25 top-k spans with the cross-encoder (re-ranking).

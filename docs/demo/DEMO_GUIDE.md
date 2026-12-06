@@ -50,7 +50,8 @@ Slides: `docs/slides/T4-Model1-Demo.pptx` (8 slides, speaker notes with script a
 4. **Results vs baselines** (`#results`). Over all 281 held-out queries, m1-b beats Lead-3 on
    every metric. Against BM25 it gains on ROUGE-1 (+1.24) and ROUGE-2 (+1.00), and both 95%
    confidence intervals exclude zero. Every output is valid and cited. Three seeds agree within
-   0.3 points. The generative models (m1-c, m1-d) fill in as their evaluation completes.
+   0.3 points. The generator m1-c beats BM25 on all three ROUGE scores (ROUGE-L +2.81, 3 seeds); m1-d fills in
+   when its evaluation completes.
 
 ## What we can claim, and what we cannot
 
@@ -60,9 +61,9 @@ Safe to claim:
 * All of m1-b's outputs are valid and every claim is cited.
 * Results are stable across 3 seeds.
 * The whole product loop runs: session, then join, then model catch-up, then cited claims.
-* On seed 13, the m1-c generator beats BM25 on ROUGE-1, ROUGE-2 and ROUGE-L, and all three 95%
-  CIs exclude zero. ROUGE-L is +3.19, from 19.58 vs 16.39. This uses strict scoring, where an
-  invalid output counts as empty.
+* Averaged over 3 seeds, the m1-c generator beats BM25 on ROUGE-1, ROUGE-2 and ROUGE-L, and all
+  three 95% CIs exclude zero. ROUGE-L is +2.81, from 19.20 vs 16.39. This uses strict scoring,
+  where an invalid output counts as empty.
 
 Say plainly:
 * The ROUGE-L and BERTScore differences against BM25 are within noise.
@@ -72,7 +73,7 @@ Say plainly:
   recall, citation validity, status accuracy) runs on the annotated product-session split.
 * The MAST numbers are a pipeline pilot with a substitute judge. They are not a reproduction of
   the paper's o1 result.
-* 23% of m1-c's outputs are invalid, mostly from repeated claims or JSON cut off at the token
+* About 24% of m1-c's outputs are invalid, mostly from repeated claims or JSON cut off at the token
   limit. A generator can also cite a real event that does not support its claim: see the
   showcase meeting, where "not attractive enough" cites span #1. m1-b cannot make that error,
   because its claims are verbatim event text. So m1-c gives the better summaries and m1-b gives

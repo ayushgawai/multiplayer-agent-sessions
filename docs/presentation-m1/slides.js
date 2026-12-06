@@ -40,9 +40,9 @@
   };
   const SEL_CI = [["ROUGE-1", 1.24, 0.43, 2.14], ["ROUGE-2", 1.00, 0.49, 1.58], ["ROUGE-L", 0.36, -0.21, 1.02]];
   const M1C = { // strict contract view (invalid output scores as empty)
-    seeds: "seed 13", bm25: [24.26, 8.25, 16.39], gen: [27.11, 9.80, 19.58], valid: 77,
-    ci: [["ROUGE-1", 2.86, 0.73, 4.90], ["ROUGE-2", 1.56, 0.20, 2.88], ["ROUGE-L", 3.19, 1.55, 4.81]],
-    vsub: { n: 217, r1: [35.1, 24.8], rl: [25.4, 17.1], bs: [0.876, 0.829] }
+    seeds: "mean of 3 seeds", bm25: [24.26, 8.25, 16.39], gen: [26.52, 9.72, 19.20], valid: 76,
+    ci: [["ROUGE-1", 2.26, 0.53, 4.07], ["ROUGE-2", 1.47, 0.18, 2.74], ["ROUGE-L", 2.81, 1.34, 4.30]],
+    vsub: { n: "~214", r1: [34.8, 24.7], rl: [25.2, 17.0], bs: [0.876, 0.830] } // per-seed valid subsets, averaged
   };
   const COL = { "Lead-3": "#b9b6ad", "m1-a BM25": "#15171d", "m1-b ModernBERT": "#2d4bf0", "m1-c Phi-4-mini": "#e3962b" };
 
@@ -247,20 +247,20 @@
           <div style="margin-top:16px">${forestSVG(M1C.ci, -1, 5, 750, "#e3962b")}</div>
         </div>
         <div class="card" style="position:absolute;right:0;bottom:0;width:820px;padding:22px 34px;display:flex;gap:36px;align-items:center">
-          <div class="label" style="width:190px;line-height:1.4">On the ${M1C.vsub.n} valid outputs</div>
+          <div class="label" style="width:190px;line-height:1.4">On valid outputs, ${M1C.vsub.n} per seed</div>
           ${[["ROUGE-1", M1C.vsub.r1], ["ROUGE-L", M1C.vsub.rl], ["BERTScore", M1C.vsub.bs]].map(([m, [a, b]]) =>
             `<div><div style="font:700 36px var(--display);color:var(--amber-ink)">${a < 1 ? a.toFixed(3) : a.toFixed(1)}</div><div class="muted" style="font:500 18px/1.35 var(--sans)">${m}<br>BM25 ${b < 1 ? b.toFixed(3) : b.toFixed(1)}</div></div>`).join("")}
         </div>`,
       say: [
         "Second result: the generator. Here we score the whole catch-up the model writes, against the same human summary, and we score strictly: if an output breaks the contract, it counts as empty.",
         "Even with that penalty, m1-c beats BM25 on all three ROUGE scores, and all three confidence intervals are above zero, ROUGE-L included. That is the metric the selector could not move.",
-        "Bottom right: on the outputs that pass the contract, the gap is much larger, ROUGE-L 25 against 17, and BERTScore 0.876 against 0.829. So the next lever is simple: make more outputs valid."
+        "Bottom right: on the outputs that pass the contract, the gap is much larger, ROUGE-L 25 against 17, and BERTScore 0.876 against 0.830. So the next lever is simple: make more outputs valid."
       ],
       qa: [
-        ["How many outputs are invalid, and why?", `${100 - M1C.valid}% on this run. Mostly a repeated claim, or JSON cut off at the 768-token generation limit. A duplicate-claim filter and a larger generation budget are the next fixes.`],
+        ["How many outputs are invalid, and why?", `About ${100 - M1C.valid}% per seed. Mostly a repeated claim, or JSON cut off at the 768-token generation limit. A duplicate-claim filter and a larger generation budget are the next fixes.`],
         ["Can the generator hallucinate?", "It can cite a real event that does not support its claim; the contract checks that the event exists, not that it supports the claim. That is why the annotated split measures unsupported claims. m1-b cannot make that error, so the two are complementary: m1-c writes better summaries, m1-b gives the safest catch-up."],
         ["Why is BM25 different from the previous slide?", "Different view. The previous slide scored the top-3 evidence; this one scores the full structured catch-up, the same view for both models."],
-        ["Latency?", "About 13.5 s per query at p95, amortised over batches of 8 on the GPU. Fine offline, too slow for join; m1-b serves the live path."]
+        ["Latency?", "About 12.5 s per query at p95, amortised over batches of 8 on the GPU. Fine offline, too slow for join; m1-b serves the live path."]
       ]
     },
 
@@ -286,7 +286,7 @@
         "And it is fast: about a tenth of a second on a laptop CPU. One script starts the whole stack. Let me show it."
       ],
       qa: [
-        ["Which model serves live?", "m1-b by default (M1_CANDIDATE env), with m1-a selectable. The generators are evaluated offline; at about 13 s per query they are not used on join."],
+        ["Which model serves live?", "m1-b by default (M1_CANDIDATE env), with m1-a selectable. The generators are evaluated offline; at about 12 s per query they are not used on join."],
         ["What if serving is down?", "The join call catches the error and returns no catch-up; joining is never blocked by the model."]
       ]
     },

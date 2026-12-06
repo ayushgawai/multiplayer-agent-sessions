@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "git_sha": "6341bc8673cdf28698da99201dd04a649c373f87",
-    "git_tracked_changes": true,
+    "git_sha": "8553d730ac08a535f936f21313a1a270cfe57693",
+    "git_tracked_changes": false,
     "dataset": "data/splits/m1_v1/test.jsonl",
     "dataset_manifest_sha256": "c7d2a2ed655ea2edc9eb576756f1b48bfcfd9a0f097b2700e215b09fc776787c",
     "top_k": 3,
@@ -27,52 +27,70 @@
       "rouge_1": 24.258044483543674,
       "rouge_2": 8.248265299614424,
       "rouge_l": 16.389184940889432,
-      "bertscore_f1": 0.8273682420364054,
+      "bertscore_f1": 0.827368236733501,
       "schema_valid_rate": 1.0,
-      "latency_p95_ms": 9.876196121331304
+      "latency_p95_ms": 8.799329225439578
     },
     {
       "candidate": "m1-c seed 13",
       "rouge_1": 27.114212206548743,
       "rouge_2": 9.804953511804754,
       "rouge_l": 19.58296066761528,
-      "bertscore_f1": 0.6766878022842135,
+      "bertscore_f1": 0.6766878054659562,
       "schema_valid_rate": 0.7722419928825622,
       "latency_p95_ms": 13524.389504821738
     },
     {
-      "candidate": "m1-c mean of 1 seeds",
-      "rouge_1": 27.114212206548743,
-      "rouge_2": 9.804953511804754,
-      "rouge_l": 19.58296066761528,
-      "bertscore_f1": 0.6766878022842135,
-      "schema_valid_rate": 0.7722419928825622,
-      "latency_p95_ms": 13524.389504821738
+      "candidate": "m1-c seed 29",
+      "rouge_1": 26.057302226312157,
+      "rouge_2": 9.562072483297753,
+      "rouge_l": 19.00075470836443,
+      "bertscore_f1": 0.6666992045806396,
+      "schema_valid_rate": 0.7615658362989324,
+      "latency_p95_ms": 10035.813287482597
+    },
+    {
+      "candidate": "m1-c seed 47",
+      "rouge_1": 26.381883466634736,
+      "rouge_2": 9.78503151721718,
+      "rouge_l": 19.024427918559713,
+      "bertscore_f1": 0.6612839906665354,
+      "schema_valid_rate": 0.7544483985765125,
+      "latency_p95_ms": 13906.15133754909
+    },
+    {
+      "candidate": "m1-c mean of 3 seeds",
+      "rouge_1": 26.51779929983188,
+      "rouge_2": 9.717352504106563,
+      "rouge_l": 19.20271443151314,
+      "bertscore_f1": 0.668223666904377,
+      "schema_valid_rate": 0.7627520759193357,
+      "latency_p95_ms": 12488.784709951142
     }
   ],
   "paired_bootstrap": {
     "m1-c_minus_m1-a_rouge_1": {
-      "mean_diff": 2.856167723005066,
-      "ci95_low": 0.7323809944776253,
-      "ci95_high": 4.899795001408374,
-      "share_resamples_above_zero": 0.995
+      "mean_diff": 2.259754816288203,
+      "ci95_low": 0.5349350504214618,
+      "ci95_high": 4.073169160790577,
+      "share_resamples_above_zero": 0.993
     },
     "m1-c_minus_m1-a_rouge_2": {
-      "mean_diff": 1.55668821219033,
-      "ci95_low": 0.2013126312674393,
-      "ci95_high": 2.87562608436202,
-      "share_resamples_above_zero": 0.989
+      "mean_diff": 1.4690872044921375,
+      "ci95_low": 0.1839723412653618,
+      "ci95_high": 2.7444868049976754,
+      "share_resamples_above_zero": 0.9865
     },
     "m1-c_minus_m1-a_rouge_l": {
-      "mean_diff": 3.1937757267258458,
-      "ci95_low": 1.5533623146549527,
-      "ci95_high": 4.8132137992139885,
+      "mean_diff": 2.8135294906237074,
+      "ci95_low": 1.336631594863262,
+      "ci95_high": 4.303270742294744,
       "share_resamples_above_zero": 1.0
     },
     "m1-c_minus_m1-a_bertscore_f1": {
-      "mean_diff": -0.15068043975219184,
-      "ci95_low": -0.19563004491167985,
-      "ci95_high": -0.10524505525297118,
+      "mean_diff": -0.159144569829124,
+      "ci95_low": -0.19391592173955338,
+      "ci95_high": -0.12456639791581414,
       "share_resamples_above_zero": 0.0
     }
   },
@@ -84,13 +102,13 @@
         "rouge_1": 24.258044483543674,
         "rouge_2": 8.248265299614424,
         "rouge_l": 16.389184940889432,
-        "bertscore_f1": 0.8273682420364054,
+        "bertscore_f1": 0.827368236733501,
         "rouge_l_lenient": 16.389184940889432,
         "schema_valid_rate": 1.0,
         "first_errors": []
       },
-      "latency_p50_ms": 0.6232500309124589,
-      "latency_p95_ms": 9.876196121331304,
+      "latency_p50_ms": 0.5710000405088067,
+      "latency_p95_ms": 8.799329225439578,
       "peak_vram_mb": null
     },
     {
@@ -100,7 +118,7 @@
         "rouge_1": 27.114212206548743,
         "rouge_2": 9.804953511804754,
         "rouge_l": 19.58296066761528,
-        "bertscore_f1": 0.6766878022842135,
+        "bertscore_f1": 0.6766878054659562,
         "rouge_l_lenient": 22.64057536221075,
         "schema_valid_rate": 0.7722419928825622,
         "first_errors": [
@@ -121,13 +139,89 @@
           "rouge_1": 35.111030553180626,
           "rouge_2": 12.696737036023668,
           "rouge_l": 25.35858040368614,
-          "bertscore_f1": 0.8762639283035208
+          "bertscore_f1": 0.8762639324236575
         },
         "m1-a": {
           "rouge_1": 24.773404534772894,
           "rouge_2": 8.670606082297496,
           "rouge_l": 17.089512037291165,
-          "bertscore_f1": 0.8294124298381366
+          "bertscore_f1": 0.8294124276407303
+        }
+      }
+    },
+    {
+      "candidate": "m1-c seed 29",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 26.057302226312157,
+        "rouge_2": 9.562072483297753,
+        "rouge_l": 19.00075470836443,
+        "bertscore_f1": 0.6666992045806396,
+        "rouge_l_lenient": 22.123939372143255,
+        "schema_valid_rate": 0.7615658362989324,
+        "first_errors": [
+          "output contains duplicate claims: ['colegaucymru answered that they were not aware of the value of the welsh bac, but they were aware of the value of the welsh bac.', 'janet finch-saunders am asked co",
+          "output contains duplicate claims: ['janet finch-saunders am thought that the lack of local authoritative frameworks was a problem because it was hard to know who was responsible for the delay.']",
+          "output contains duplicate claims: [\"the professor also suggested that the interface should be able to adapt to the user's needs.\", 'the team agreed and decided to use a learning algorithm.']",
+          "output contains duplicate claims: ['industrial designer informed the group that the battery would be a lithium one, and the chip would be a radio one.', 'the group also discussed the technical issues ",
+          "output contains duplicate claims: ['the professor thought that the effect of training on different languages was not clear.']"
+        ]
+      },
+      "latency_p50_ms": 8717.232150025666,
+      "latency_p95_ms": 10035.813287482597,
+      "peak_vram_mb": null,
+      "checkpoint": "checkpoints/m1-c/seed-29",
+      "valid_subset": {
+        "n": 214,
+        "m1-c": {
+          "rouge_1": 34.21542955884914,
+          "rouge_2": 12.555805457040508,
+          "rouge_l": 24.94958912640376,
+          "bertscore_f1": 0.8754321331175688
+        },
+        "m1-a": {
+          "rouge_1": 24.375584219583736,
+          "rouge_2": 8.431346771996628,
+          "rouge_l": 16.678477778722606,
+          "bertscore_f1": 0.828609260443215
+        }
+      }
+    },
+    {
+      "candidate": "m1-c seed 47",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 26.381883466634736,
+        "rouge_2": 9.78503151721718,
+        "rouge_l": 19.024427918559713,
+        "bertscore_f1": 0.6612839906665354,
+        "rouge_l_lenient": 21.82664973711774,
+        "schema_valid_rate": 0.7544483985765125,
+        "first_errors": [
+          "output contains duplicate claims: ['he thought that the welsh bac was a good tool for universities to use to recruit students.']",
+          "output contains duplicate claims: ['the team thought that the local authorities should be able to adapt the system to their own needs.']",
+          "output contains duplicate claims: ['the professor also suggested that the interface should be able to be used by people of all ages.', 'the team agreed and decided to use a simple menu and a few butto",
+          "output contains duplicate claims: ['the team thought that the speech recognition could be improved by using a smaller chip.']",
+          "output contains duplicate claims: ['the professor thought that the effect of training on different languages was not clear.']"
+        ]
+      },
+      "latency_p50_ms": 8435.7213875046,
+      "latency_p95_ms": 13906.15133754909,
+      "peak_vram_mb": null,
+      "checkpoint": "checkpoints/m1-c/seed-47",
+      "valid_subset": {
+        "n": 212,
+        "m1-c": {
+          "rouge_1": 34.9684398779451,
+          "rouge_2": 12.96978234121711,
+          "rouge_l": 25.216340778845655,
+          "bertscore_f1": 0.8765132140438512
+        },
+        "m1-a": {
+          "rouge_1": 25.010032425783674,
+          "rouge_2": 8.906250106899762,
+          "rouge_l": 17.185701986632314,
+          "bertscore_f1": 0.8305662926637901
         }
       }
     }

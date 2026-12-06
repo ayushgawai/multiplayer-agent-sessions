@@ -127,9 +127,10 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
   - `scripts/demo.sh` starts the stack. The serving M1 adapter runs m1-a and m1-b live, and session join returns the model catch-up.
   - The client has four tabs: results vs baselines, the catch-up explorer over the 281 held-out queries, try it live, and the live session with Catch me up.
   - `scripts/demo_cli.py` is the terminal fallback. Slide screenshots are in `docs/demo/screenshots/`.
+  - Model 1 deck with script and Q&A: `docs/slides/T4-Model1-Demo.pptx` (source `docs/presentation-m1/`, rebuild with `build.py`).
 - **m1-c and m1-d (QLoRA) trained on 3 seeds** at max_seq_len 1024. 4096 spilled VRAM and ran about 5 min per step.
-  - m1-c, seed 13, QMSum test, strict contract view: ROUGE-L 19.58 vs BM25 16.39. All three ROUGE CIs exclude 0. 77% of outputs valid, and some citations do not support their claims (see the report).
-  - The other seeds and m1-d are still running on the lab GPU. Generated outputs are cached in `eval/results/qmsum_aux/predictions/`, and the scoring runs on any machine.
+  - m1-c, mean of 3 seeds, QMSum test, strict contract view: ROUGE-L 19.20 vs BM25 16.39 (+2.81, CI [1.34, 4.30]). All three ROUGE CIs exclude 0. 76% of outputs valid, and some citations do not support their claims (see the report).
+  - m1-d's test evaluation is running on the lab GPU. Generated outputs are cached in `eval/results/qmsum_aux/predictions/`, and the scoring runs on any machine.
 - **No M1 winner exists.** Older status below: M1-A is a parameter-free BM25 control, now on `main`; its 3/3 smoke run is a pipeline diagnostic, not an evaluation result. Candidate code for m1-b, m1-c, and m1-d remains on branch `m1-candidate-train-infer` with no PR. On the lab GPU, m1-b (ModernBERT) passed a 40-step feasibility smoke; m1-c (Phi-4-mini) stopped after 2 of 15 steps at about 5 min per step and still needs diagnosis; m1-d (Qwen3.5-4B) has not run.
 - Shared M1 evaluation harness on `main` (DAT-61 / PR #25, merge `fe188b9`, per-seed gates; follow-ups in PR #41: latency timed over every evaluated example, candidate exceptions counted as invalid outputs). No reportable candidate run yet; M1-A has run through it on the smoke split only.
 - M1-A BM25 extractive CPU baseline on `main` (DAT-58 / PR #26). Its rules were fitted only to the synthetic smoke train/dev fixtures; the smoke-holdout harness run verifies schema and integration, not generalization. It cannot be promoted or compared until the frozen, annotated product-session split and real evaluator are available.
