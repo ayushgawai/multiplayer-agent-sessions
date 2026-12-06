@@ -1,0 +1,2 @@
+- 10:00 Shriram: Router agent, split the demo checklist into tasks and assign an owner to each.
+- 10:30 Router agent: Routing done: 9 tasks, 4 sent to agents and 5 to people.
