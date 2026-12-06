@@ -279,3 +279,28 @@ def warehouse_run() -> dict[str, Any]:
 @router.get("/warehouse/run")
 def warehouse_run_status(since: int = 0) -> dict[str, Any]:
     return {"running": _RUN["running"], "exit_code": _RUN["exit_code"], "lines": _RUN["lines"][since:], "next": len(_RUN["lines"])}
+
+
+@router.post("/warehouse/query")
+def warehouse_query(body: dict[str, str]) -> dict[str, Any]:
+    """Read-only SQL for the warehouse browser: one statement, at most 200 rows, no file or network access."""
+    sql = (body.get("sql") or "").strip().rstrip(";")
+    if not sql or ";" in sql:
+        raise HTTPException(status_code=400, detail="send exactly one SQL statement")
+    if not WAREHOUSE.exists():
+        raise HTTPException(status_code=404, detail="warehouse not built; run infra/warehouse/pipeline.py")
+    import duckdb
+
+    con = duckdb.connect(str(WAREHOUSE), read_only=True, config={"enable_external_access": False})
+    try:
+        cur = con.execute(sql)
+        if cur.description is None:
+            raise HTTPException(status_code=400, detail="statement returned no rows")
+        cols = [d[0] for d in cur.description]
+        rows = cur.fetchmany(201)
+        fmt = lambda v: v.isoformat() if hasattr(v, "isoformat") else v if isinstance(v, (int, float, str, bool, type(None))) else str(v)  # noqa: E731
+        return {"columns": cols, "rows": [[fmt(v) for v in r] for r in rows[:200]], "truncated": len(rows) > 200}
+    except duckdb.Error as e:
+        raise HTTPException(status_code=400, detail=str(e).splitlines()[0]) from e
+    finally:
+        con.close()

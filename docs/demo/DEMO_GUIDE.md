@@ -16,7 +16,7 @@ session id and join code:
 
 | Service | Port | What it is |
 |---|---|---|
-| Model serving | 8001 | M1 catch-up API (`/v1/models/m1/predict`), demo API (`/v1/demo/*`), warehouse summary and live run (`/v1/demo/warehouse`) |
+| Model serving | 8001 | M1 catch-up API (`/v1/models/m1/predict`), demo API (`/v1/demo/*`), warehouse summary and live run (`/v1/demo/warehouse`), read-only SQL (`/v1/demo/warehouse/query`) |
 | Session service | 8000 | Event log, join, rollback, live stream. On join it asks serving for the catch-up |
 | CRDT server | 1234 | Shared document editing |
 | Web client | 5173 | The demo tabs |
@@ -72,8 +72,11 @@ work by these people.
    stages (ingest, clean, transform, quality) light up with real timings and the 24 quality
    gates turn green one by one (about 8 s). Below: row counts per layer (raw, staging, marts,
    meta), the Model 1 table recomputed from `marts.fact_m1_eval` (same numbers as the Results
-   tab), and who did the work in the demo session. Why no cloud: see
-   `docs/reports/T4-TA-aws-airflow-justification.md`.
+   tab), and who did the work in the demo session. Click any table in **Layers** to open its
+   rows, or use **Explore the warehouse**: read-only SQL on `warehouse/mas.duckdb` with presets
+   (star schema, M1 results, session events, MAST failure modes, runs, gates). Why no cloud: see
+   `docs/reports/T4-TA-aws-airflow-justification.md`. For a code tour, use
+   [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md).
 5. **Explorer** (`#explorer`). Held-out QMSum test meetings never used in training. It opens on
    `qmsum_test_27_s0`: evidence ROUGE-1 41.5 for m1-b vs 14.3 for BM25. Pick a loss too if asked.
 6. **Playground** (`#tryit`), only if asked: edit any line of the story and both models answer live.
