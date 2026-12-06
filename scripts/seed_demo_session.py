@@ -41,7 +41,7 @@ def main() -> int:
         if a["kind"] == "human":
             joined = post(args.base, f"/v1/sessions/{sid}/join", {"join_code": created["join_code"], "display_name": a["display_name"], "role": a["role"]})
             a["id"] = joined["participant_id"]
-    events = sorted(STORY["events"], key=lambda e: e["time"])
+    events = sorted((e for e in STORY["events"] if not e.get("inactive")), key=lambda e: e["time"])
     for e in events:
         type_ = "instruction" if e["type"] == "doc_update" else e["type"]
         post(args.base, f"/v1/sessions/{sid}/events", {"actor": actors[e["actor"]], "type": type_, "payload": {PAYLOAD_KEY.get(type_, "text"): e["text"]}})

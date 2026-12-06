@@ -28,8 +28,9 @@ scripts/demo.sh                       # serving, session service, CRDT server, c
 python scripts/demo_cli.py --live     # terminal-only version
 ```
 
-Open http://localhost:5173. The team workspace replays a day across four sessions and lets a late
-joiner get a live, cited catch-up. The other tabs are the live session, results vs baselines, an
+Open http://localhost:5173. The team workspace replays a day as a GitHub-style network graph (one
+branch per session, also pushed as the scripted branch `demo/team-day`) and lets a late joiner get
+a live, cited catch-up. The other tabs are the live session, results vs baselines, an
 explorer over held-out test meetings, and a playground. Talk track and
 caveats: [docs/demo/DEMO_GUIDE.md](docs/demo/DEMO_GUIDE.md).
 

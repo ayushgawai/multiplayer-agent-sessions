@@ -1,48 +1,342 @@
 {
   "title": "Team 4 workspace: demo day",
   "late_joiner": "pramod",
-  "away": { "from": "09:20", "to": "16:30" },
+  "away": {
+    "from": "09:20",
+    "to": "16:30"
+  },
   "query": "I was out since this morning. What got done, what is blocked, and what do I need to pick up?",
   "people": {
-    "ayush": { "name": "Ayush", "kind": "human", "role": "author", "color": "#3B5BDB" },
-    "manav": { "name": "Manav", "kind": "human", "role": "author", "color": "#0C8599" },
-    "naman": { "name": "Naman", "kind": "human", "role": "author", "color": "#E8590C" },
-    "shriram": { "name": "Shriram", "kind": "human", "role": "author", "color": "#9C36B5" },
-    "pramod": { "name": "Pramod", "kind": "human", "role": "reviewer", "color": "#C2255C" },
-    "coder": { "name": "Coder agent", "kind": "agent", "role": "author", "color": "#5F6B7A" },
-    "evalbot": { "name": "Eval agent", "kind": "agent", "role": "author", "color": "#5F6B7A" },
-    "merge": { "name": "Merge agent", "kind": "agent", "role": "author", "color": "#5F6B7A" },
-    "router": { "name": "Router agent", "kind": "agent", "role": "author", "color": "#5F6B7A" },
-    "annotator": { "name": "Annotator agent", "kind": "agent", "role": "author", "color": "#5F6B7A" }
+    "ayush": {
+      "name": "Ayush",
+      "kind": "human",
+      "role": "author",
+      "color": "#3B5BDB"
+    },
+    "manav": {
+      "name": "Manav",
+      "kind": "human",
+      "role": "author",
+      "color": "#0C8599"
+    },
+    "naman": {
+      "name": "Naman",
+      "kind": "human",
+      "role": "author",
+      "color": "#E8590C"
+    },
+    "shriram": {
+      "name": "Shriram",
+      "kind": "human",
+      "role": "author",
+      "color": "#9C36B5"
+    },
+    "pramod": {
+      "name": "Pramod",
+      "kind": "human",
+      "role": "reviewer",
+      "color": "#C2255C"
+    },
+    "coder": {
+      "name": "Coder agent",
+      "kind": "agent",
+      "role": "author",
+      "color": "#5F6B7A"
+    },
+    "evalbot": {
+      "name": "Eval agent",
+      "kind": "agent",
+      "role": "author",
+      "color": "#5F6B7A"
+    },
+    "merge": {
+      "name": "Merge agent",
+      "kind": "agent",
+      "role": "author",
+      "color": "#5F6B7A"
+    },
+    "router": {
+      "name": "Router agent",
+      "kind": "agent",
+      "role": "author",
+      "color": "#5F6B7A"
+    },
+    "annotator": {
+      "name": "Annotator agent",
+      "kind": "agent",
+      "role": "author",
+      "color": "#5F6B7A"
+    }
   },
   "sessions": [
-    { "id": "model", "title": "Catch-up model", "owner": "ayush" },
-    { "id": "editor", "title": "Shared editor", "owner": "manav" },
-    { "id": "runtime", "title": "Agent runtime", "owner": "shriram" },
-    { "id": "eval", "title": "Data and evaluation", "owner": "naman" }
+    {
+      "id": "model",
+      "title": "Catch-up model",
+      "owner": "ayush",
+      "branch": "session/catch-up-model",
+      "state": "active"
+    },
+    {
+      "id": "editor",
+      "title": "Shared editor",
+      "owner": "manav",
+      "branch": "session/shared-editor",
+      "state": "active"
+    },
+    {
+      "id": "runtime",
+      "title": "Agent runtime",
+      "owner": "shriram",
+      "branch": "session/agent-runtime",
+      "state": "active"
+    },
+    {
+      "id": "eval",
+      "title": "Data and evaluation",
+      "owner": "naman",
+      "branch": "session/data-eval",
+      "state": "active"
+    },
+    {
+      "id": "slides",
+      "title": "Slide outline",
+      "owner": "pramod",
+      "branch": "session/slide-outline",
+      "state": "inactive",
+      "note": "Paused when Pramod left"
+    },
+    {
+      "id": "retry",
+      "title": "Planner retry",
+      "owner": "shriram",
+      "branch": "agent/planner-retry",
+      "state": "closed",
+      "note": "Stopped by Shriram at 12:40"
+    }
   ],
   "events": [
-    { "id": "e01", "session": "eval", "time": "09:10", "actor": "pramod", "type": "instruction", "text": "Naman, please finish annotating the 40 product sessions before the bake-off. I will check the critical-fact labels when I am back.", "file": "data/annotation/guide.md" },
-    { "id": "e02", "session": "model", "time": "09:30", "actor": "ayush", "type": "instruction", "text": "Goal today: get the catch-up model live inside the product for the demo." },
-    { "id": "e03", "session": "editor", "time": "09:45", "actor": "manav", "type": "instruction", "text": "Merge agent, review the two competing edits to the README intro and pick one.", "file": "README.md" },
-    { "id": "e04", "session": "runtime", "time": "10:00", "actor": "shriram", "type": "instruction", "text": "Router agent, split the demo checklist into tasks and assign an owner to each.", "file": "agents/router/checklist.json" },
-    { "id": "e05", "session": "eval", "time": "10:05", "actor": "annotator", "type": "agent_step", "text": "Started labelling critical facts on the 40 product sessions.", "file": "data/annotation/sessions.jsonl" },
-    { "id": "e06", "session": "model", "time": "10:20", "actor": "evalbot", "type": "tool_result", "text": "Test run finished: m1-c beats BM25 on ROUGE-L by 2.81 points, averaged over three seeds.", "file": "eval/results/qmsum_aux/qmsum_test_m1-c_summary.json" },
-    { "id": "e07", "session": "runtime", "time": "10:30", "actor": "router", "type": "agent_step", "text": "Routing done: 9 tasks, 4 sent to agents and 5 to people.", "file": "agents/router/checklist.json" },
-    { "id": "e08", "session": "editor", "time": "10:40", "actor": "merge", "type": "arbitration", "text": "Merged the proposals: kept Manav's intro and Shriram's install steps.", "file": "README.md" },
-    { "id": "e09", "session": "model", "time": "11:00", "actor": "coder", "type": "agent_step", "text": "Started wiring the catch-up into the join call of the session service.", "file": "session-service/app/routes/sessions.py" },
-    { "id": "e10", "session": "eval", "time": "11:30", "actor": "naman", "type": "doc_update", "text": "Finished the annotation guide v2 and linked it in the shared doc.", "file": "data/annotation/guide.md" },
-    { "id": "e11", "session": "model", "time": "12:15", "actor": "coder", "type": "agent_step", "text": "Done: joining a session now returns the catch-up, and every claim cites its event.", "file": "serving/adapters/m1.py" },
-    { "id": "e12", "session": "runtime", "time": "12:40", "actor": "shriram", "type": "interrupt", "text": "Stop the retry loop on the planner; it keeps re-sending the same task.", "file": "agents/planner/loop.py" },
-    { "id": "e13", "session": "editor", "time": "13:00", "actor": "manav", "type": "doc_update", "text": "Updated the live-cursor colours so every teammate has their own.", "file": "client/src/lib/presence.ts" },
-    { "id": "e14", "session": "eval", "time": "13:40", "actor": "annotator", "type": "agent_step", "text": "28 of 40 sessions labelled. Status labels are blocked on the two sessions with missing event logs.", "file": "data/annotation/sessions.jsonl" },
-    { "id": "e15", "session": "runtime", "time": "14:00", "actor": "router", "type": "agent_step", "text": "Hand-off test passed: an agent stopped mid-task and a person picked it up with full context.", "file": "tests/test_handoff.py" },
-    { "id": "e16", "session": "model", "time": "14:30", "actor": "ayush", "type": "arbitration", "text": "We decided m1-b serves the live join path; m1-c stays offline because it needs 12 seconds per query." },
-    { "id": "e17", "session": "editor", "time": "14:50", "actor": "merge", "type": "agent_step", "text": "Cannot auto-merge the two edits to the demo guide; waiting on Ayush to choose one.", "file": "docs/demo/DEMO_GUIDE.md" },
-    { "id": "e18", "session": "eval", "time": "15:10", "actor": "naman", "type": "arbitration", "text": "Decision: we keep the three status labels and drop the partial label." },
-    { "id": "e19", "session": "editor", "time": "15:30", "actor": "manav", "type": "handoff", "to": "model", "text": "Handing the four demo screenshots to Ayush's session for the slides.", "file": "docs/demo/screenshots/" },
-    { "id": "e20", "session": "runtime", "time": "15:45", "actor": "shriram", "type": "handoff", "to": "eval", "text": "Sharing the routing traces with the evaluation session for the MAST failure check.", "file": "agents/router/traces.jsonl" },
-    { "id": "e21", "session": "model", "time": "15:50", "actor": "evalbot", "type": "agent_step", "text": "Running the m1-d test seeds; 2 of 3 seeds are still generating.", "file": "eval/results/qmsum_aux/predictions/" },
-    { "id": "e22", "session": "model", "time": "16:10", "actor": "ayush", "type": "instruction", "to": "eval", "text": "Pramod, please add the m1-d numbers to the results table when they land.", "file": "docs/reports/M1_first_model_results.md" }
-  ]
+    {
+      "id": "e01",
+      "session": "eval",
+      "time": "09:10",
+      "actor": "pramod",
+      "type": "instruction",
+      "text": "Naman, please finish annotating the 40 product sessions before the bake-off. I will check the critical-fact labels when I am back.",
+      "file": "data/annotation/guide.md"
+    },
+    {
+      "id": "e02",
+      "session": "model",
+      "time": "09:30",
+      "actor": "ayush",
+      "type": "instruction",
+      "text": "Goal today: get the catch-up model live inside the product for the demo."
+    },
+    {
+      "id": "e03",
+      "session": "editor",
+      "time": "09:45",
+      "actor": "manav",
+      "type": "instruction",
+      "text": "Merge agent, review the two competing edits to the README intro and pick one.",
+      "file": "README.md"
+    },
+    {
+      "id": "e04",
+      "session": "runtime",
+      "time": "10:00",
+      "actor": "shriram",
+      "type": "instruction",
+      "text": "Router agent, split the demo checklist into tasks and assign an owner to each.",
+      "file": "agents/router/checklist.json"
+    },
+    {
+      "id": "e05",
+      "session": "eval",
+      "time": "10:05",
+      "actor": "annotator",
+      "type": "agent_step",
+      "text": "Started labelling critical facts on the 40 product sessions.",
+      "file": "data/annotation/sessions.jsonl"
+    },
+    {
+      "id": "e06",
+      "session": "model",
+      "time": "10:20",
+      "actor": "evalbot",
+      "type": "tool_result",
+      "text": "Test run finished: m1-c beats BM25 on ROUGE-L by 2.81 points, averaged over three seeds.",
+      "file": "eval/results/qmsum_aux/qmsum_test_m1-c_summary.json"
+    },
+    {
+      "id": "e07",
+      "session": "runtime",
+      "time": "10:30",
+      "actor": "router",
+      "type": "agent_step",
+      "text": "Routing done: 9 tasks, 4 sent to agents and 5 to people.",
+      "file": "agents/router/checklist.json"
+    },
+    {
+      "id": "e08",
+      "session": "editor",
+      "time": "10:40",
+      "actor": "merge",
+      "type": "arbitration",
+      "text": "Merged the proposals: kept Manav's intro and Shriram's install steps.",
+      "file": "README.md"
+    },
+    {
+      "id": "e09",
+      "session": "model",
+      "time": "11:00",
+      "actor": "coder",
+      "type": "agent_step",
+      "text": "Started wiring the catch-up into the join call of the session service.",
+      "file": "session-service/app/routes/sessions.py"
+    },
+    {
+      "id": "e10",
+      "session": "eval",
+      "time": "11:30",
+      "actor": "naman",
+      "type": "doc_update",
+      "text": "Finished the annotation guide v2 and linked it in the shared doc.",
+      "file": "data/annotation/guide.md"
+    },
+    {
+      "id": "e11",
+      "session": "model",
+      "time": "12:15",
+      "actor": "coder",
+      "type": "agent_step",
+      "text": "Done: joining a session now returns the catch-up, and every claim cites its event.",
+      "file": "serving/adapters/m1.py"
+    },
+    {
+      "id": "e12",
+      "session": "runtime",
+      "time": "12:40",
+      "actor": "shriram",
+      "type": "interrupt",
+      "text": "Stop the retry loop on the planner; it keeps re-sending the same task.",
+      "file": "agents/planner/loop.py"
+    },
+    {
+      "id": "e13",
+      "session": "editor",
+      "time": "13:00",
+      "actor": "manav",
+      "type": "doc_update",
+      "text": "Updated the live-cursor colours so every teammate has their own.",
+      "file": "client/src/lib/presence.ts"
+    },
+    {
+      "id": "e14",
+      "session": "eval",
+      "time": "13:40",
+      "actor": "annotator",
+      "type": "agent_step",
+      "text": "28 of 40 sessions labelled. Status labels are blocked on the two sessions with missing event logs.",
+      "file": "data/annotation/sessions.jsonl"
+    },
+    {
+      "id": "e15",
+      "session": "runtime",
+      "time": "14:00",
+      "actor": "router",
+      "type": "agent_step",
+      "text": "Hand-off test passed: an agent stopped mid-task and a person picked it up with full context.",
+      "file": "tests/test_handoff.py"
+    },
+    {
+      "id": "e16",
+      "session": "model",
+      "time": "14:30",
+      "actor": "ayush",
+      "type": "arbitration",
+      "text": "We decided m1-b serves the live join path; m1-c stays offline because it needs 12 seconds per query."
+    },
+    {
+      "id": "e17",
+      "session": "editor",
+      "time": "14:50",
+      "actor": "merge",
+      "type": "agent_step",
+      "text": "Cannot auto-merge the two edits to the demo guide; waiting on Ayush to choose one.",
+      "file": "docs/demo/DEMO_GUIDE.md"
+    },
+    {
+      "id": "e18",
+      "session": "eval",
+      "time": "15:10",
+      "actor": "naman",
+      "type": "arbitration",
+      "text": "Decision: we keep the three status labels and drop the partial label."
+    },
+    {
+      "id": "e19",
+      "session": "editor",
+      "time": "15:30",
+      "actor": "manav",
+      "type": "handoff",
+      "to": "model",
+      "text": "Handing the four demo screenshots to Ayush's session for the slides.",
+      "file": "docs/demo/screenshots/"
+    },
+    {
+      "id": "e20",
+      "session": "runtime",
+      "time": "15:45",
+      "actor": "shriram",
+      "type": "handoff",
+      "to": "eval",
+      "text": "Sharing the routing traces with the evaluation session for the MAST failure check.",
+      "file": "agents/router/traces.jsonl"
+    },
+    {
+      "id": "e21",
+      "session": "model",
+      "time": "15:50",
+      "actor": "evalbot",
+      "type": "agent_step",
+      "text": "Running the m1-d test seeds; 2 of 3 seeds are still generating.",
+      "file": "eval/results/qmsum_aux/predictions/"
+    },
+    {
+      "id": "e22",
+      "session": "model",
+      "time": "16:10",
+      "actor": "ayush",
+      "type": "instruction",
+      "to": "eval",
+      "text": "Pramod, please add the m1-d numbers to the results table when they land.",
+      "file": "docs/reports/M1_first_model_results.md"
+    },
+    {
+      "id": "x01",
+      "session": "slides",
+      "time": "09:05",
+      "actor": "pramod",
+      "type": "instruction",
+      "text": "Started the slide outline for the final presentation; will finish it after the bake-off.",
+      "file": "docs/slides/outline.md",
+      "inactive": true
+    },
+    {
+      "id": "x02",
+      "session": "retry",
+      "time": "12:20",
+      "actor": "router",
+      "type": "agent_step",
+      "text": "Retrying task 7 for the third time.",
+      "file": "agents/planner/retry_state.json",
+      "inactive": true
+    }
+  ],
+  "repo": {
+    "url": "https://github.com/ayushgawai/multiplayer-agent-sessions",
+    "branch": "demo/team-day",
+    "base": "main"
+  }
 }

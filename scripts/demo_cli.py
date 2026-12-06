@@ -80,7 +80,7 @@ def show_live() -> None:
 
     story = json.loads((ROOT / "client" / "src" / "data" / "team-story.json").read_text(encoding="utf-8"))
     names = {k: p["name"] for k, p in story["people"].items()}
-    lines = [(e["type"], f"{names[e['actor']]}: {e['text']}") for e in sorted(story["events"], key=lambda e: e["time"])]
+    lines = [(e["type"], f"{names[e['actor']]}: {e['text']}") for e in sorted(story["events"], key=lambda e: e["time"]) if not e.get("inactive")]
     events = [{"event_id": f"e{i}", "event_type": t, "text": x} for i, (t, x) in enumerate(lines)]
     for candidate in ("m1-a", "m1-b"):
         rule(f"Live catch-up, {candidate}")

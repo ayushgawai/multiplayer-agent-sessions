@@ -76,6 +76,7 @@ curl -sf -X POST http://localhost:8001/v1/models/m1/predict -H 'content-type: ap
 SEED="$("$VENV/bin/python" "$ROOT/scripts/seed_demo_session.py")"
 SID="$(echo "$SEED" | "$VENV/bin/python" -c 'import json,sys; print(json.load(sys.stdin)["session_id"])')"
 CODE="$(echo "$SEED" | "$VENV/bin/python" -c 'import json,sys; print(json.load(sys.stdin)["join_code"])')"
+echo "$SEED" >"$ROOT/client/public/demo-session.json"  # the lobby prefills from this
 
 cat <<EOF
 

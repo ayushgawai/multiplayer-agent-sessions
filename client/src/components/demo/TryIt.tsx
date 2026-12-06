@@ -5,7 +5,8 @@ import { CatchupView } from "./CatchupView";
 
 // The team story from the workspace tab, one event per line.
 const PEOPLE = story.people as Record<string, { name: string }>;
-const SAMPLE = [...story.events]
+const SAMPLE = story.events
+  .filter((e) => !("inactive" in e))
   .sort((x, y) => x.time.localeCompare(y.time))
   .map((e) => `${PEOPLE[e.actor]?.name}: ${e.text}`)
   .join("\n");

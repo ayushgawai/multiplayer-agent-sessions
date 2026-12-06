@@ -32,18 +32,30 @@ Slides: `docs/slides/T4-Model1-Demo.pptx` (8 slides, speaker notes with script a
 `docs/presentation-m1/presenter.html` for the presenter view. Rebuild after a number changes with
 `python docs/presentation-m1/build.py`.
 
+**Demo branch.** The same day is a real branch on GitHub, `demo/team-day`: one side branch per
+session, commits by each teammate and agent at the story's times, hand-offs as merges. It is
+generated from `client/src/data/team-story.json` by `python scripts/make_demo_branch.py` (then
+`git push -f origin demo/team-day`), which also writes the commit hashes the workspace links to.
+The authors are labelled "(demo)" with example.com emails: it is a scripted scenario, not real
+work by these people.
+
 ## Five-minute talk track
 
-1. **Team workspace** (`#workspace`, opens first). Our own demo day replays: Ayush, Manav,
-   Shriram and Naman work in four sessions with five agents, all writing to one event log. Dashed
-   lines are hand-offs between sessions. Pramod was away (pink band).
+1. **Team workspace** (`#workspace`, opens first). A GitHub-style network graph of our demo day:
+   each session is a branch forked from `demo/team-day`, each event a commit by a person or an
+   agent (Ayush, Manav, Shriram, Naman and five agents). Dashed lines are hand-offs between
+   sessions. `session/slide-outline` is inactive (Pramod paused it when he left) and
+   `agent/planner-retry` is closed (Shriram stopped the loop). Pramod was away (yellow band).
    * Press **Join as Pramod**. His question types itself; press **Catch me up**.
-   * The real m1-b model reads all 22 events (0.3 s). The glow on the timeline is each event's
-     relevance score. The catch-up groups claims into done, in progress, blocked, decided, to do.
-   * Hover a claim: its event lights up. Press **Pick up** on a to-do: Pramod's own event lands
-     on the timeline, so he has resumed work. Switch to **Baseline** and ask again to compare.
-2. **Live session** (`#session`). The same story inside the real session service. Join with the
-   printed id and code as "Pramod": "While you were away" comes back with the join call itself.
+   * The real m1-b model reads the 22 commits on the active branches (about 0.3 s). The blue glow
+     is each commit's relevance score. The bot reply groups claims into done, in progress,
+     blocked, decided, to do; each claim shows its branch and commit hash.
+   * Hover a claim: its commit lights up. Click a hash: the commit opens on GitHub. Press
+     **Pick up** on a to-do: Pramod resumes work and his commit lands on the graph. Switch to
+     **Baseline (BM25)** and ask again to compare.
+2. **Live session** (`#session`). The same story inside the real session service. The id, code
+   and "Pramod" are prefilled; press **Join session**. "While you were away" comes back with the
+   join call itself.
    **Catch me up** reruns it with either model; each chip is the cited event's number.
 3. **Results** (`#results`). Three pictures: m1-b finds better evidence than BM25 and Lead-3
    (ROUGE-1 +1.24, CI above zero), the m1-c generator writes better catch-ups than BM25 (ROUGE-L
@@ -100,7 +112,8 @@ Say plainly:
   `session-service/app/routes/sessions.py` (catch-up on join)
 * Frontend: `client/src/components/workspace/Workspace.tsx`, `client/src/components/demo/`,
   `client/src/components/CatchMeUp.tsx`
-* Demo story (people, sessions, events, files): `client/src/data/team-story.json`
+* Demo story (people, sessions, events, files): `client/src/data/team-story.json`; its GitHub
+  branch: `scripts/make_demo_branch.py` and `client/src/data/team-story-commits.json`
 * Slides: `docs/presentation-m1/`, `docs/slides/T4-Model1-Demo.pptx`
 * Scripts: `scripts/demo.sh`, `scripts/demo_cli.py`, `scripts/seed_demo_session.py`,
   `scripts/export_m1b_outputs.py`

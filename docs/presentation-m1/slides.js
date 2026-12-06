@@ -272,7 +272,7 @@
       html: `
         <div style="position:absolute;left:0;right:0;top:0">${flowSVG()}</div>
         <div style="position:absolute;left:0;top:240px;width:1000px">
-          <div class="win"><div class="bar"><i></i><i></i><i></i><b>Team workspace</b><span class="role">4 sessions · one event log · relevance from the model</span></div><img src="figures/workspace_timeline.png" alt="Timeline of four sessions with the events the model ranked highest glowing" style="height:410px;object-fit:cover;object-position:top"></div>
+          <div class="win"><div class="bar"><i></i><i></i><i></i><b>Team workspace</b><span class="role">one branch per session · each event a commit</span></div><img src="figures/workspace_timeline.png" alt="Network graph: session branches forked from demo/team-day, commits by people and agents" style="height:410px;object-fit:contain;object-position:top left;background:#fff"></div>
         </div>
         <div style="position:absolute;left:1080px;right:0;top:250px;display:flex;flex-direction:column;gap:26px">
           ${[["users", "Catch-up on join", "The join call returns the catch-up. If the model is down, join still works."],
@@ -298,10 +298,10 @@
       title: "Demo: one team, one late joiner",
       html: `
         <div style="position:absolute;left:0;top:0;width:1060px">
-          <div class="win"><div class="bar"><i></i><i></i><i></i><b>Pramod's new thread</b><span class="role">live answer from m1-b · every claim cited</span></div><img src="figures/workspace_catchup.png" alt="Catch-up for Pramod grouped into done, in progress, blocked and decided" style="height:640px;object-fit:cover;object-position:top left"></div>
+          <div class="win"><div class="bar"><i></i><i></i><i></i><b>Pramod's new thread</b><span class="role">live answer from m1-b · each claim links its commit</span></div><img src="figures/workspace_catchup.png" alt="Catch-up for Pramod grouped into done, in progress, blocked and decided, each with its commit" style="height:640px;object-fit:cover;object-position:top left"></div>
         </div>
         <div style="position:absolute;left:1130px;right:0;top:0;display:flex;flex-direction:column;gap:24px">
-          ${[["1", "Team workspace", "The day replays across four sessions; Pramod joins, asks, and picks up a task"],
+          ${[["1", "Team workspace", "Six session branches replay as commits; Pramod joins, asks, and picks up a task"],
              ["2", "Live session", "The same story in the session service: the catch-up arrives with the join"],
              ["3", "Results", "The scoreboard from the last two slides, read from result files"],
              ["4", "Explorer", "281 held-out queries, models side by side, wins and losses"]].map(([n, h, p]) =>
@@ -310,11 +310,11 @@
         </div>`,
       say: [
         "CUE: browser at localhost:5173, Team workspace tab. It replays the day.",
-        "This is our team's demo day. Four sessions run at once: Ayush on the model, Manav on the editor, Shriram on the agent runtime, Naman on data. People and agents write to one event log. The dashed lines are hand-offs, where one session passes context to another. Pramod was away for seven hours.",
+        "This is our team's demo day, drawn like a GitHub network graph. Every session is a branch and every event is a commit, by a person or an agent: Ayush on the model, Manav on the editor, Shriram on the agent runtime, Naman on data. Dashed lines are hand-offs between sessions. Two branches are not active: Pramod's slide outline, paused when he left, and an agent retry loop that Shriram closed. The same history is a real branch on GitHub, demo/team-day.",
         "CUE: Join as Pramod. The question types itself. Press Catch me up.",
-        "The model reads all 22 events across the four sessions. The glow shows how relevant it found each one. A third of a second later Pramod has his catch-up: done, in progress, blocked, decided, to do. Hover a claim and its event lights up on the timeline.",
+        "The model reads all 22 events across the four sessions. The glow shows how relevant it found each one. A third of a second later Pramod has his catch-up: done, in progress, blocked, decided, to do. Hover a claim and its commit lights up on the graph; click the hash to open that commit on GitHub.",
         "CUE: Pick up the m1-d task. Pramod's own event lands on the timeline: he has resumed work. Switch to Baseline and ask again to compare.",
-        "CUE: Live session tab. Join with the printed id and code as Pramod.",
+        "CUE: Live session tab. The fields are prefilled; press Join session.",
         "Same story inside the real session service. The catch-up comes back with the join call itself.",
         "CUE: Explorer, which opens on qmsum_test_27_s0: a held-out meeting. m1-b finds the spans about colour and shape, evidence ROUGE-1 41.5 against 14.3 for BM25.",
         "CUE: Results tab, then back to slides."
