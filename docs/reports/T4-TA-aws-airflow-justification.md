@@ -1,47 +1,70 @@
-# Why the data pipeline does not use AWS or Airflow (yet)
+# Data warehouse and cloud: what the final demo shows, and why
 
-DATA 298A, Team 4. Prepared for Team Meeting 2, 12 November 2026. The same argument is in Workbook 2, section 4.2, Table 39.
+DATA 298A, Team 4. First written for Team Meeting 2 (12 November 2026); updated for the final demo
+after the feedback "the local DuckDB pipeline, data warehouse cloud should be done in final demo".
+The same argument is in Workbook 2, section 4.2, Table 39.
 
 ## Short answer
 
-We evaluated both against what the pipeline has to do today and declined both for 298A. The pipeline ingests two static, pinned public datasets (about 220 MB) through four stages in a straight line and finishes in about 6 seconds on a laptop. Nothing is scheduled, nothing is too large for one machine, and training runs on the university GPU at $0. A scheduler would be idle and a cloud account would make the pipeline impossible to verify without our credentials.
+* **Warehouse: yes, and it is now part of the product.** The DuckDB warehouse ingests the
+  product's own session event log and the Model 1 evaluation outputs, next to the two pinned
+  public datasets. It is shown live in the demo: the **Data pipeline** tab runs the pipeline and
+  animates each stage and quality gate from the real log.
+* **Cloud: not for 298A, by decision.** Everything the pipeline does fits on one machine in
+  about 8 seconds. A cloud account would add cost and credentials, would make the project
+  impossible to verify without our keys, and would not change one result. The warehouse is
+  cloud-ready: `--db md:<name>` points the same pipeline at MotherDuck (hosted DuckDB); that path
+  is in the code but has not yet been run against a hosted account. The cloud
+  deployment is planned for 298B, when the first participant outside the team needs access.
 
-What we built instead covers the same four things the rubric asks for:
+## What the warehouse does in the final demo
+
+```
+session service ──export──▶ raw ──clean──▶ staging ──transform──▶ marts ──▶ demo UI + reports
+M1 eval results ─┘           ▲                                      │
+QMSum, MAST (sha256 pinned) ─┘                    24 quality gates ─┴─▶ meta.pipeline_runs
+```
 
 | Rubric item | What we have | Where |
 |---|---|---|
-| Ingestion | Pinned downloads, SHA-256 and record-count verification, landed in a `raw` schema with source digest and load time | `data/scripts/download_mast.py`, `download_qmsum.py`, `infra/warehouse/pipeline.py` |
-| Transformation | Validation and cleaning into `staging`, then a star schema in `marts` | `infra/warehouse/pipeline.py` |
-| Data warehouse | DuckDB: 4 dimensions, 3 fact tables, 14 tables in all | `warehouse/mas.duckdb` (rebuilt by one command) |
-| Monitoring and management | 19 quality gates in `meta.quality_checks`; per-stage run history (start, duration, rows in and out, status, git commit) in `meta.pipeline_runs`; fail-fast; idempotent reruns; tests in CI | `pipeline.py --report`, `.github/workflows/ci.yml` |
+| Ingestion | Four sources: session events exported from the session service API, Model 1 per-example scores, and the QMSum and MAST datasets (pinned, SHA-256 verified). Landed in `raw` with source digest and load time | `scripts/export_session_events.py`, `infra/warehouse/pipeline.py` |
+| Transformation | Validation, de-duplication and type checks into `staging`; star schema in `marts` (6 dimensions, 5 facts, 22 tables in all) | `infra/warehouse/pipeline.py` |
+| Data warehouse | DuckDB file, rebuilt by one command. The Model 1 results table is computed from `marts.fact_m1_eval` and matches the committed report | `warehouse/mas.duckdb` |
+| Monitoring and management | 24 quality gates in `meta.quality_checks` (reconciliations between layers, key integrity, no event without a participant, no sequence gaps, one score per test example per run); per-stage run history in `meta.pipeline_runs`; fail-fast; idempotent reruns; tests in CI | `pipeline.py --report`, Data pipeline tab, `.github/workflows/ci.yml` |
 
-## The decision, question by question
+The demo loop is the product loop: teammates and agents work in a session, the session log is
+exported, the pipeline rebuilds the marts, and the same warehouse holds both the session
+analytics and the evaluation of the model that summarises those sessions.
+
+## The cloud decision, question by question
 
 | Question | Our workload | Decision |
 |---|---|---|
-| Is anything scheduled? | No. Both datasets are pinned to a commit and never change. No daily run, no backfill, no late data. | A scheduler would have nothing to schedule. The trigger is a code change, which GitHub Actions handles. |
-| Is the graph complex? | Four stages, linear, no branching or fan-out. | An ordered list with fail-fast expresses it fully. Each stage is a plain function, so wrapping it in an Airflow task later is mechanical. |
-| Is the data too big for one machine? | About 220 MB raw; marts are a few thousand rows. | DuckDB runs the whole pipeline in about 6 s. A cloud warehouse adds cost and credentials, not capability. |
-| Do we need cloud compute? | One 16 GB GPU, provided by the university lab at $0. Baseline is API inference. | No cloud GPU (already decided in Workbook 1, section 2.3). |
-| Reproducibility? | Clone, two commands, no account. | Local-first is the more reproducible option for a graded project. |
-| Lightweight alternatives? | Local Airflow still needs a metadata DB, scheduler and web server to run four functions on unchanging data. | First step up will be a scheduled GitHub Actions job; Airflow only if the graph grows branches or backfills. |
+| Is anything scheduled? | Runs are triggered by a code change (CI), by `scripts/demo.sh`, or by the Run button. Public datasets are pinned and never change. | A scheduler would be idle. The first step up is a scheduled GitHub Actions job. |
+| Is the graph complex? | Four stages, linear. | An ordered list with fail-fast expresses it fully. Each stage is a plain function, so moving it into an Airflow task later is mechanical. |
+| Is the data too big for one machine? | About 220 MB raw; the largest table is about 23,000 rows. | DuckDB runs the whole pipeline in about 8 s. |
+| Do we need cloud compute? | One 16 GB GPU (RTX 5080 Laptop), at $0. | No cloud GPU (decided in Workbook 1, section 2.3). |
+| Reproducibility? | Clone, one command, no account. | Local-first is the verifiable option for a graded project. |
+| Can it move to the cloud? | Same SQL, same code. | `--db md:<name>` targets MotherDuck (not yet run against an account); raw files map to S3 and stages to Airflow tasks if the graph grows. |
 
-## When we would adopt them
+## When we move to the cloud (298B)
 
-1. **Recurring ingestion.** When product sessions are recorded more often than weekly, the nightly export from the PostgreSQL event log to the warehouse becomes a real schedule with a freshness requirement. First a scheduled CI job, then Airflow if dependencies grow.
-2. **First participant outside the team.** The 298B controlled study needs the platform reachable beyond the team. That is when the cloud deployment (FR-8) lands, with managed PostgreSQL.
-3. **Checkpoints.** The shared checkpoint utility accepts `s3://` URIs (PR #32, merged), so adapter checkpoints can move to S3 without touching a trainer.
-
-Mapping if we migrate: raw files to S3, stage functions to Airflow tasks, DuckDB schemas to Redshift or Athena, `meta.pipeline_runs` to Airflow's run history.
+1. **First participant outside the team.** The controlled study needs the platform reachable
+   from outside, so the session service, managed PostgreSQL and the warehouse move to the cloud
+   together (FR-8).
+2. **Recurring ingestion.** When sessions are recorded daily, the export becomes a schedule with
+   a freshness requirement: first a scheduled CI job, then Airflow if dependencies grow.
+3. **Checkpoints.** The shared checkpoint utility already accepts `s3://` URIs (PR #32).
 
 ## Likely follow-up questions
 
-**What happens if a stage fails halfway?** The run stops at that stage, the failure is written to `meta.pipeline_runs` with the error, and the exit code is non-zero. Layer tables are replaced on each run, so rerunning after a fix gives the same warehouse as a clean run. We do not have automatic retries; with local static files there is no transient failure to retry.
+**What happens if a stage fails halfway?** The run stops at that stage, the error is written to
+`meta.pipeline_runs`, and the exit code is non-zero; the UI shows the stage in red. Layer tables
+are replaced on each run, so rerunning after a fix gives the same warehouse as a clean run.
 
-**Who is alerted?** The pipeline tests run on every pull request, so a broken stage or gate is a red check and an email to the author. Between changes the monitoring is passive. That is acceptable only because the data does not change between changes, and it stops being acceptable under trigger 1.
+**Who is alerted?** Pipeline tests run on every pull request, so a broken stage or gate is a red
+check. Between changes, monitoring is the run history plus the gates, which is enough while runs
+are triggered by people. Trigger 2 is when paging becomes necessary.
 
-**Is a metadata table really monitoring?** It is run logging plus data-quality assertions: the same information Airflow's UI shows (task state, duration, history) plus row counts in and out, in a form we can query with SQL. It has no dashboard and no paging. We say so in the workbook.
-
-**How is the warehouse governed once real sessions arrive?** Today it is a rebuildable local file with public data, so there is nothing to protect or back up: the pinned sources are the backup. Pseudonymised session data changes that, and access control, backup and retention are part of the 298B deployment work.
-
-**Does the product's own data flow into the warehouse?** Not yet. No session has been recorded, so the event-log export is the one ingestion path that does not exist. It is listed in the Workbook 2 carry-forward table.
+**How is session data governed?** Today the sessions are demo sessions. Pseudonymised study data
+brings access control, backup and retention, which are part of the 298B deployment work.

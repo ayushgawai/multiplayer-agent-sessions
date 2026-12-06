@@ -52,3 +52,12 @@ def test_demo_results_reads_committed_summary() -> None:
     body = client.get("/v1/demo/results").json()
     assert body["selection"]["n_examples"] == 281
     assert len(body["training"]["m1-b"]) == 3
+
+
+def test_demo_warehouse_summary_reads_the_duckdb_marts() -> None:
+    out = client.get("/v1/demo/warehouse").json()
+    if not out["exists"]:  # fresh clone: the warehouse is built by infra/warehouse/pipeline.py
+        return
+    assert {r["stage"] for r in out["run"]} == {"ingest", "clean", "transform", "quality"}
+    assert out["checks"] and all(c["passed"] for c in out["checks"])
+    assert {t["layer"] for t in out["tables"]} >= {"raw", "staging", "marts", "meta"}

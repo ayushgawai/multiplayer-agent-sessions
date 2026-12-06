@@ -11,11 +11,12 @@ compared with the baselines, and the numbers are read from the committed result 
 scripts/demo.sh          # first run installs Python and Node dependencies (a few minutes)
 ```
 
-The script starts four services and prints a session id and join code:
+The script starts four services, seeds the demo session, builds the warehouse, and prints a
+session id and join code:
 
 | Service | Port | What it is |
 |---|---|---|
-| Model serving | 8001 | M1 catch-up API (`/v1/models/m1/predict`) and demo API (`/v1/demo/*`) |
+| Model serving | 8001 | M1 catch-up API (`/v1/models/m1/predict`), demo API (`/v1/demo/*`), warehouse summary and live run (`/v1/demo/warehouse`) |
 | Session service | 8000 | Event log, join, rollback, live stream. On join it asks serving for the catch-up |
 | CRDT server | 1234 | Shared document editing |
 | Web client | 5173 | The demo tabs |
@@ -39,7 +40,7 @@ generated from `client/src/data/team-story.json` by `python scripts/make_demo_br
 The authors are labelled "(demo)" with example.com emails: it is a scripted scenario, not real
 work by these people.
 
-## Five-minute talk track
+## Six-minute talk track
 
 1. **Team workspace** (`#workspace`, opens first). A GitHub-style network graph of our demo day:
    each session is a branch forked from `demo/team-day`, each event a commit by a person or an
@@ -61,9 +62,16 @@ work by these people.
    (ROUGE-1 +1.24, CI above zero), the m1-c generator writes better catch-ups than BM25 (ROUGE-L
    +2.81 over 3 seeds, CI above zero; m1-d ties BM25), and 100% of m1-b's claims are cited. Open
    the details for the full tables.
-4. **Explorer** (`#explorer`). Held-out QMSum test meetings never used in training. It opens on
+4. **Data pipeline** (`#pipeline`). The DuckDB warehouse behind the numbers. Press **Run
+   pipeline**: the demo session's events are exported from the session service, then four
+   stages (ingest, clean, transform, quality) light up with real timings and the 24 quality
+   gates turn green one by one (about 8 s). Below: row counts per layer (raw, staging, marts,
+   meta), the Model 1 table recomputed from `marts.fact_m1_eval` (same numbers as the Results
+   tab), and who did the work in the demo session. Why no cloud: see
+   `docs/reports/T4-TA-aws-airflow-justification.md`.
+5. **Explorer** (`#explorer`). Held-out QMSum test meetings never used in training. It opens on
    `qmsum_test_27_s0`: evidence ROUGE-1 41.5 for m1-b vs 14.3 for BM25. Pick a loss too if asked.
-5. **Playground** (`#tryit`), only if asked: edit any line of the story and both models answer live.
+6. **Playground** (`#tryit`), only if asked: edit any line of the story and both models answer live.
 
 ## What we can claim, and what we cannot
 
@@ -117,4 +125,6 @@ Say plainly:
 * Slides: `docs/presentation-m1/`, `docs/slides/T4-Model1-Demo.pptx`
 * Scripts: `scripts/demo.sh`, `scripts/demo_cli.py`, `scripts/seed_demo_session.py`,
   `scripts/export_m1b_outputs.py`
+* Data pipeline: `infra/warehouse/pipeline.py`, `scripts/export_session_events.py`,
+  `client/src/components/demo/Pipeline.tsx`
 * Results: `eval/results/qmsum_aux/`, `eval/results/demo/`, `eval/results/m1-*-training/`

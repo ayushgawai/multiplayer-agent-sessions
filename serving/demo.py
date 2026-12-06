@@ -191,3 +191,91 @@ def results() -> dict[str, Any]:
         "training": training,
         "mast_pilot": _json(REPO / "models" / "baseline_mast" / "results" / "pilot-2026-12-04" / "summary.json"),
     }
+
+
+# ----------------------------------------------------------------------------------------------
+# Warehouse (infra/warehouse/pipeline.py, DuckDB): summary for the data-pipeline tab, and a live run
+# ----------------------------------------------------------------------------------------------
+
+WAREHOUSE = REPO / "warehouse" / "mas.duckdb"
+_RUN: dict[str, Any] = {"running": False, "lines": [], "exit_code": None}
+WAREHOUSE_QUERIES = {
+    "m1_candidates": """SELECT view, candidate, count(DISTINCT seed) AS seeds, round(avg(rouge_1), 2) AS rouge_1,
+        round(avg(rouge_l), 2) AS rouge_l, round(100 * avg(coalesce(valid, 1)), 0) AS valid_pct
+        FROM marts.fact_m1_eval GROUP BY 1, 2 ORDER BY 1 DESC, rouge_l DESC""",
+    "session_activity": """SELECT p.display_name, p.kind, count(*) AS events
+        FROM marts.fact_session_event f JOIN marts.dim_participant p USING (participant_key)
+        WHERE f.event_type <> 'join' GROUP BY 1, 2 ORDER BY events DESC, 1""",
+    "failure_modes": """SELECT d.code, d.name, d.category, count(*) AS traces
+        FROM marts.fact_trace_failure f JOIN marts.dim_failure_mode d ON d.code = f.failure_code
+        GROUP BY ALL ORDER BY traces DESC LIMIT 6""",
+}
+
+
+def _rows(con: Any, sql: str) -> list[dict[str, Any]]:
+    cur = con.execute(sql)
+    cols = [d[0] for d in cur.description]
+    return [dict(zip(cols, (v.isoformat() if hasattr(v, "isoformat") else v for v in r))) for r in cur.fetchall()]
+
+
+@router.get("/warehouse")
+def warehouse() -> dict[str, Any]:
+    if _RUN["running"]:
+        raise HTTPException(status_code=409, detail="pipeline is running")
+    if not WAREHOUSE.exists():
+        return {"exists": False}
+    import duckdb
+
+    con = duckdb.connect(str(WAREHOUSE), read_only=True)
+    try:
+        last = con.execute("SELECT max(run_id) FROM meta.pipeline_runs").fetchone()[0]
+        tables = _rows(con, """SELECT schema_name AS layer, table_name AS name, estimated_size AS rows
+            FROM duckdb_tables() WHERE schema_name IN ('raw', 'staging', 'marts', 'meta') ORDER BY 1, 2""")
+        for t in tables:  # exact counts; the tables are small
+            t["rows"] = con.execute(f'SELECT count(*) FROM "{t["layer"]}"."{t["name"]}"').fetchone()[0]
+        return {
+            "exists": True,
+            "run": _rows(con, f"SELECT stage, duration_s, rows_in, rows_out, status, git_sha, started_at FROM meta.pipeline_runs WHERE run_id = '{last}' ORDER BY started_at"),
+            "runs_total": con.execute("SELECT count(DISTINCT run_id) FROM meta.pipeline_runs").fetchone()[0],
+            "checks": _rows(con, "SELECT check_name, expected, actual, passed FROM meta.quality_checks WHERE run_id = (SELECT max(run_id) FROM meta.quality_checks)"),
+            "tables": tables,
+            **{k: _rows(con, q) for k, q in WAREHOUSE_QUERIES.items()},
+        }
+    finally:
+        con.close()
+
+
+def _run_pipeline() -> None:
+    import subprocess
+    import sys
+
+    lines: list[str] = _RUN["lines"]
+    code = 0
+    for cmd in ([sys.executable, str(REPO / "scripts" / "export_session_events.py")],
+                [sys.executable, str(REPO / "infra" / "warehouse" / "pipeline.py")]):  # fmt: skip
+        proc = subprocess.Popen(cmd, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        for line in proc.stdout or []:
+            lines.append(line.rstrip())
+        code = proc.wait()
+        if code and "export_session_events" in cmd[1]:
+            lines.append("session export skipped (session service unreachable); running on existing exports")
+            code = 0
+        elif code:
+            break
+    _RUN.update(running=False, exit_code=code)
+
+
+@router.post("/warehouse/run")
+def warehouse_run() -> dict[str, Any]:
+    import threading
+
+    if _RUN["running"]:
+        raise HTTPException(status_code=409, detail="pipeline is already running")
+    _RUN.update(running=True, lines=[], exit_code=None)
+    threading.Thread(target=_run_pipeline, daemon=True).start()
+    return {"started": True}
+
+
+@router.get("/warehouse/run")
+def warehouse_run_status(since: int = 0) -> dict[str, Any]:
+    return {"running": _RUN["running"], "exit_code": _RUN["exit_code"], "lines": _RUN["lines"][since:], "next": len(_RUN["lines"])}

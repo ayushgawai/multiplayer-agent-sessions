@@ -73,3 +73,22 @@ def test_tampered_source_fails_ingest(tmp_path):
     root = build(tmp_path)
     (root / "mast" / "hf" / pipeline.FULL_NAME).write_text("[]")
     assert pipeline.run(str(tmp_path / "t.duckdb"), root) == 1
+
+
+def test_product_sources_reach_the_marts(tmp_path):
+    root = build(tmp_path)
+    (root / "sessions" / "raw").mkdir(parents=True)
+    actor = {"kind": "human", "id": "p_1", "display_name": "Ayush", "role": "author"}
+    events = [{"session_id": "s1", "seq": i, "ts": "2026-01-01T09:00:00", "actor": actor, "type": t,
+               "payload": {"text": "hello"}} for i, t in ((1, "join"), (2, "instruction"), (3, "rejected"))]  # fmt: skip
+    (root / "sessions" / "raw" / "session_s1.jsonl").write_text("\n".join(json.dumps(e) for e in events))
+    res = tmp_path / "eval" / "results" / "qmsum_aux"
+    res.mkdir(parents=True)
+    (res / "qmsum_test_per_example.json").write_text(json.dumps({"example_ids": ["qmsum_test_0_s0"], "runs": {
+        "m1-a (BM25)": {"per_example_rouge_l": [10.0]}, "m1-b (ModernBERT) seed 13": {"per_example_rouge_l": [12.0]}}}))
+    db = str(tmp_path / "t.duckdb")
+    assert pipeline.run(db, root) == 0
+    con = duckdb.connect(db)
+    assert con.execute("SELECT count(*) FROM marts.fact_session_event").fetchone()[0] == 2  # rejected write dropped
+    assert con.execute("SELECT candidate, seed, rouge_l FROM marts.fact_m1_eval ORDER BY 1").fetchall() == [
+        ("m1-a", None, 10.0), ("m1-b", 13, 12.0)]

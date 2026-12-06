@@ -3,6 +3,7 @@ import { Header } from "./components/Header";
 import { Lobby } from "./components/Lobby";
 import { SessionView } from "./components/SessionView";
 import { DemoExplorer } from "./components/demo/DemoExplorer";
+import { Pipeline } from "./components/demo/Pipeline";
 import { ResultsDashboard } from "./components/demo/ResultsDashboard";
 import { TryIt } from "./components/demo/TryIt";
 import { Workspace } from "./components/workspace/Workspace";
@@ -13,6 +14,7 @@ const TABS = [
   { id: "workspace", label: "Team workspace" },
   { id: "session", label: "Live session" },
   { id: "results", label: "Results" },
+  { id: "pipeline", label: "Data pipeline" },
   { id: "explorer", label: "Explorer" },
   { id: "tryit", label: "Playground" },
 ] as const;
@@ -47,6 +49,7 @@ export function App(): JSX.Element {
       <main className={tab === "session" ? "" : tab === "workspace" ? "wide full" : "wide"}>
         {tab === "workspace" && <Workspace />}
         {tab === "results" && <ResultsDashboard />}
+        {tab === "pipeline" && <Pipeline />}
         {tab === "explorer" && <DemoExplorer />}
         {tab === "tryit" && <TryIt />}
         {tab === "session" &&

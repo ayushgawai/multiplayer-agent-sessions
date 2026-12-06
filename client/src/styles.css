@@ -657,3 +657,60 @@ code { font-family: var(--mono); }
   .gh-claim { grid-template-columns: 22px minmax(0, 1fr); }
   .gh-claim > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
 }
+
+/* ---- Data pipeline tab ---- */
+.pl { display: grid; gap: 16px; }
+.pl-empty { padding: 40px; color: var(--muted); text-align: center; }
+.pl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.pl-head h2 { margin: 0 0 4px; font-size: 22px; }
+.pl-sub, .pl-hint { margin: 0; color: var(--muted); font-size: 13px; }
+.pl-hint { margin: -4px 0 10px; }
+.pl-run { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pl-meta { color: var(--muted); font-size: 12px; }
+.pl-ok, .pl-bad { font-weight: 600; font-size: 13px; padding: 2px 10px; border-radius: 999px; }
+.pl-ok { color: #1a7f37; background: #dafbe1; }
+.pl-bad { color: #cf222e; background: #ffebe9; }
+.pl-flow { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.pl-src { fill: #f6f8fa; stroke: var(--line); }
+.pl-t1 { font: 600 13px var(--sans); fill: var(--text); }
+.pl-t2 { font: 11px var(--sans); fill: #59636e; }
+.pl-t3 { font: 11px var(--mono, ui-monospace, monospace); fill: #59636e; }
+.pl-edge { fill: none; stroke: #d1d9e0; stroke-width: 2; transition: stroke 0.4s; }
+.pl-edge.done { stroke: var(--green); }
+.pl-packet { fill: var(--accent); }
+.pl-stage { fill: #fff; stroke: #d1d9e0; stroke-width: 1.5; transition: fill 0.4s, stroke 0.4s; }
+.pl-stage.running { stroke: var(--accent); fill: #ddf4ff; animation: pl-pulse 0.9s ease-in-out infinite; }
+.pl-stage.success { stroke: var(--green); fill: #dafbe1; }
+.pl-stage.failed { stroke: #cf222e; fill: #ffebe9; }
+.pl-mart { fill: #f6f8fa; stroke: #d1d9e0; stroke-width: 1.5; transition: fill 0.5s, stroke 0.5s; }
+.pl-mart.ready { fill: #dafbe1; stroke: var(--green); }
+@keyframes pl-pulse { 50% { stroke-width: 3.5; } }
+.pl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .pl-grid { grid-template-columns: 1fr; } }
+.pl-card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.pl-card h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; }
+.pl-count { font-size: 12px; font-weight: 600; color: #1a7f37; }
+.pl-gates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 12px; }
+.pl-gates li { display: flex; align-items: center; gap: 6px; color: #8c959f; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pl-gates li .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #d1d9e0; transition: background 0.3s, transform 0.3s; }
+.pl-gates li.pass { color: var(--text); }
+.pl-gates li.pass .dot { background: var(--green); transform: scale(1.15); }
+.pl-gates li.fail { color: #cf222e; }
+.pl-gates li.fail .dot { background: #cf222e; }
+.pl-layers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pl-layer h4 { margin: 0 0 6px; font-size: 12px; color: #59636e; border-bottom: 2px solid #d1d9e0; padding-bottom: 3px; }
+.pl-layer.pl-raw h4 { border-color: #bf8700; }
+.pl-layer.pl-staging h4 { border-color: var(--accent); }
+.pl-layer.pl-marts h4 { border-color: var(--green); }
+.pl-table { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; padding: 2px 0; }
+.pl-table span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #59636e; }
+.pl-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pl-tbl th, .pl-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #eff2f5; }
+.pl-tbl th { color: #59636e; font-weight: 600; font-size: 12px; }
+.pl-bar { display: grid; grid-template-columns: 150px 1fr 30px; align-items: center; gap: 8px; font-size: 13px; margin: 5px 0; }
+.pl-bar em { font-style: normal; font-size: 11px; color: #59636e; }
+.pl-bar i { height: 10px; border-radius: 5px; background: var(--accent); transition: width 0.6s; }
+.pl-bar b { text-align: right; font-weight: 600; }
+.pl-log summary { cursor: pointer; color: #59636e; font-size: 13px; }
+.pl-log pre { max-height: 220px; overflow: auto; background: #1f2328; color: #d1d9e0; font-size: 12px; padding: 10px 12px; border-radius: 6px; margin: 8px 0 0; }
+@media (prefers-reduced-motion: reduce) { .pl-stage.running { animation: none; } }

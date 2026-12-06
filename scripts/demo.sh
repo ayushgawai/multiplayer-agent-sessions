@@ -78,6 +78,11 @@ SID="$(echo "$SEED" | "$VENV/bin/python" -c 'import json,sys; print(json.load(sy
 CODE="$(echo "$SEED" | "$VENV/bin/python" -c 'import json,sys; print(json.load(sys.stdin)["join_code"])')"
 echo "$SEED" >"$ROOT/client/public/demo-session.json"  # the lobby prefills from this
 
+# Build the DuckDB warehouse from the new session plus the pinned datasets (the Data pipeline tab).
+echo "Building the warehouse (logs: $LOGS/warehouse.log)"
+{ "$VENV/bin/python" "$ROOT/scripts/export_session_events.py" && (cd "$ROOT" && "$VENV/bin/python" infra/warehouse/pipeline.py); } \
+  >"$LOGS/warehouse.log" 2>&1 || echo "  warehouse build failed; see $LOGS/warehouse.log (the other tabs still work)"
+
 cat <<EOF
 
 Demo is running.  Open http://localhost:5173
@@ -87,6 +92,7 @@ Demo is running.  Open http://localhost:5173
       join as Pramod:         session id  $SID
                               join code   $CODE
   Results                http://localhost:5173/#results
+  Data pipeline          http://localhost:5173/#pipeline
   Explorer               http://localhost:5173/#explorer
   Playground             http://localhost:5173/#tryit
 
