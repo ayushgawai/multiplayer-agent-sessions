@@ -29,8 +29,8 @@ evaluation outputs.
 
 Terminal-only fallback, if the browser misbehaves: `python scripts/demo_cli.py --live`.
 
-Final-demo slides: `docs/slides/T4-Final-Demo.pptx` (10 slides, about 12 minutes, speaker notes with
-script and Q&A), or the animated version: open `docs/presentation-final/presenter.html`, press "Open the
+Final-demo slides: `docs/slides/T4-Final-Demo.pptx` (17 slides, about 20 minutes, speaker notes with
+script and Q&A; speakers in order: Ayush slides 1 to 5, Shriram 6 to 10, Manav 11 to 14, Pramod 15 to 17), or the animated version: open `docs/presentation-final/presenter.html`, press "Open the
 room window", drag it to the projector and press F. Rebuild with
 `python docs/presentation-m1/build.py docs/presentation-final docs/slides/T4-Final-Demo.pptx`.
 
