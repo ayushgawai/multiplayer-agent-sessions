@@ -1,7 +1,7 @@
 -- Warehouse tour: real queries on warehouse/mas.duckdb, read-only.
 -- Run all:      duckdb -readonly warehouse/mas.duckdb < infra/warehouse/tour.sql
 -- Interactive:  duckdb -readonly warehouse/mas.duckdb   (then paste one block at a time)
--- Browser UI:   duckdb -ui warehouse/mas.duckdb          (DuckDB's own explorer at localhost:4213)
+-- Browser UI:   duckdb -ui -readonly warehouse/mas.duckdb   (DuckDB explorer at localhost:4213)
 
 .mode box
 

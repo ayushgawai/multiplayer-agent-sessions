@@ -75,7 +75,7 @@ Show: open `EDA_SUMMARY.json` and one figure.
 **Show it with real DB commands** (DuckDB CLI: `brew install duckdb`)
 - Whole tour, 7 queries: `duckdb -readonly warehouse/mas.duckdb < infra/warehouse/tour.sql` ([tour.sql](../../infra/warehouse/tour.sql)): layers, rows per source, last run per stage, 24 gates, Model 1 results (same numbers as the deck), MAST failure modes, who did what in the demo session.
 - Interactive: `duckdb -readonly warehouse/mas.duckdb`, then `.tables`, `DESCRIBE marts.fact_m1_eval;`, or paste any block from `tour.sql`.
-- Browser explorer: `duckdb -ui warehouse/mas.duckdb` opens DuckDB's own UI at http://localhost:4213 (table tree on the left, SQL cells on the right). Needs internet the first time. Close the demo's Run pipeline first, since the UI opens the file for writing.
+- Browser explorer: `duckdb -ui -readonly warehouse/mas.duckdb` opens DuckDB's own UI at http://localhost:4213 (table tree on the left, SQL cells on the right). Needs internet the first time. Read-only, so it is safe next to the running demo.
 
 ## 3. Platform (3 min)
 
