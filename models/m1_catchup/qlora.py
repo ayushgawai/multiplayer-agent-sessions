@@ -141,7 +141,11 @@ def train(
     max_seq_len: int | None = None,
     resume: bool = False,
 ) -> dict[str, Any]:
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from peft import (  # type: ignore[import-not-found, import-untyped]
+        LoraConfig,
+        get_peft_model,
+        prepare_model_for_kbit_training,
+    )
     from transformers import DataCollatorForSeq2Seq, set_seed
 
     set_seed(seed)
