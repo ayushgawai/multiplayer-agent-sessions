@@ -1,0 +1,11 @@
+contract: eval/configs/m1-contract.yaml
+task: m1_catchup
+candidate_id: m1-f
+label: "RAG: m1-b retrieval + GPT-4.1 (API)"
+mode: rag_api
+runner: benchmarks/m1_rag.py --api  # generation (resumable cache); scoring: eval/qmsum_aux_eval.py --generator m1-e --seeds 0
+retriever: {candidate: m1-b, seed: 13, scores: eval/results/demo/m1-b_seed13_test.jsonl, context_tokens: 1024}
+model: {api: openai, name: gpt-4.1, temperature: 0}
+decoding: {max_new_tokens: 768}
+seeds: [0]  # temperature 0, one run
+adr: docs/decisions/ADR-006-m1-e-rag-candidate.md

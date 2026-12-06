@@ -3,7 +3,7 @@
    PPTX: python docs/presentation-m1/build.py docs/presentation-final docs/slides/T4-Final-Demo.pptx
    Numbers: eval/results/qmsum_aux/, docs/reports/M1_first_model_results.md, the warehouse run (pipeline.py --report). */
 window.DECK_ID = "t4-final";
-window.ARC = ["Problem", "System", "Data", "Models", "Demo", "Next"];
+window.ARC = ["Problem", "System", "Data", "Models", "Accuracy", "Demo", "Next"];
 (function () {
   /* ---------- icons (24px grid, stroked) ---------- */
   const P = {
@@ -24,6 +24,28 @@ window.ARC = ["Problem", "System", "Data", "Models", "Demo", "Next"];
   };
   const I = (n, s = 28, w = 1.9) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
   const d = (s) => `style="--d:${s}s"`;
+
+  /* RAG results (eval/results/qmsum_aux/qmsum_test_m1-e|m1-f_summary.json); null = still running */
+  const NUM = { "m1-e": null, "m1-f": null };
+  const RAG = [["m1-e", "m1-e RAG (Phi-4-mini)", "#0c8599"], ["m1-f", "m1-f RAG (GPT-4.1)", "#6b3fd4"]];
+
+  /* routing: accuracy vs relative cost (benchmarks/results/m4_routing.json, test split) */
+  function routeSVG() {
+    const W = 900, H = 470, x0 = 80, x1 = W - 30, y0 = H - 60, y1 = 20;
+    const X = (c) => x0 + c * (x1 - x0), Y = (a) => y0 - ((a - 0.25) / 0.75) * (y0 - y1);
+    const curve = [[0.842, 0.819], [0.793, 0.813], [0.681, 0.8], [0.46, 0.778], [0.176, 0.737], [0.096, 0.717], [0.066, 0.707], [0.064, 0.705]];
+    const pts = [["GPT-4 always", 0.993, 0.843, "#15171d", "end", -20], ["cheapest", 0.014, 0.301, "#9a968c", "start"], ["random", 0.257, 0.548, "#b9b6ad", "start"], ["oracle (upper bound)", 0.059, 0.962, "#13936a", "start"]];
+    const grid = [0.3, 0.5, 0.7, 0.9].map((a) => `<line x1="${x0}" x2="${x1}" y1="${Y(a)}" y2="${Y(a)}" stroke="#ece9e2"/><text x="${x0 - 12}" y="${Y(a) + 6}" text-anchor="end">${Math.round(a * 100)}%</text>`).join("") +
+      [0, 0.25, 0.5, 0.75, 1].map((c) => `<text x="${X(c)}" y="${y0 + 30}" text-anchor="middle">${Math.round(c * 100)}%</text>`).join("");
+    const path = "M" + curve.map(([c, a]) => `${X(c).toFixed(1)},${Y(a).toFixed(1)}`).join(" L");
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Instrument Sans" font-size="17" fill="#767a85">${grid}
+      <text x="${(x0 + x1) / 2}" y="${H - 2}" text-anchor="middle" font-weight="600">cost relative to always using GPT-4</text>
+      <path d="${path}" fill="none" stroke="#2d4bf0" stroke-width="4" pathLength="1" class="draw" ${d(0.4)}/>
+      ${curve.map(([c, a], i) => `<circle cx="${X(c)}" cy="${Y(a)}" r="6" fill="#2d4bf0" class="a pop" ${d(0.5 + i * 0.08)}/>`).join("")}
+      <g class="a pop" ${d(1.2)}><circle cx="${X(0.46)}" cy="${Y(0.778)}" r="13" fill="none" stroke="#2d4bf0" stroke-width="3"/><text x="${X(0.46) + 20}" y="${Y(0.778) + 34}" font-weight="750" fill="#1a2fb0" font-size="20">our router: 77.8% at 46%</text></g>
+      ${pts.map(([n, c, a, col, anc, dy = 6], i) => `<g class="a pop" ${d(0.9 + i * 0.1)}><circle cx="${X(c)}" cy="${Y(a)}" r="9" fill="${col}"/><text x="${X(c) + (anc === "end" ? -16 : 16)}" y="${Y(a) + dy}" text-anchor="${anc}" fill="#3a3e48" font-weight="650">${n} ${Math.round(a * 1000) / 10}%</text></g>`).join("")}
+    </svg>`;
+  }
 
   /* ---------- the demo day (client/src/data/team-story.json): active events only ---------- */
   const PEOPLE = { ayush: ["Ayush", "#3B5BDB"], manav: ["Manav", "#0C8599"], naman: ["Naman", "#E8590C"], shriram: ["Shriram", "#9C36B5"], pramod: ["Pramod", "#C2255C"] };
@@ -284,58 +306,167 @@ window.ARC = ["Problem", "System", "Data", "Models", "Demo", "Next"];
         ["Is it monitored?", "Every run writes per-stage timing, rows in and out, status and git commit to meta.pipeline_runs, and every gate result to meta.quality_checks. Tests run in CI on every pull request."],
         ["What happens on a bad file?", "Ingest refuses a file whose SHA-256 does not match the pinned value; a failed stage is logged with its error and later stages do not run."]]
     },
-    /* 5 ---------------------------------------------------------------- */
+    /* datasets ----------------------------------------------------------- */
     {
-      arc: 3, num: "05", kicker: "Models", title: "Four models, from keyword search to fine-tuned LLMs",
+      arc: 2, num: "05", kicker: "Real data, no synthetic data", title: "Every model is tested on real data with real labels",
+      rubric: "Datasets", speaker: "Naman", secs: 75,
+      html: `<table class="mini" style="font-size:21px">
+          <tr><th>Model</th><th>Dataset</th><th>Where the labels come from</th><th>Train / test</th><th>Split rule</th></tr>
+          ${[
+            ["M1", "QMSum meetings", "Human-written queries and summaries", "1,257 / 281", "by meeting"],
+            ["M2", "Ubuntu IRC (ACL 2019)", "People linked each reply; test triple-annotated", "36,450 / 2,637", "official split"],
+            ["M3", "MergeBERT (FSE 2022)", "The resolution the developer committed", "109,898 / 26,895", "by merge"],
+            ["M4", "RouterBench (2024)", "Each LLM answer graded against the answer key", "29,097 / 7,400", "by prompt"],
+            ["M4", "Who&When (ICML 2025)", "People marked the agent and step that failed", "test only, 184", "held out"],
+            ["All", "MAST (1,642 traces)", "Failure taxonomy for wrong flows; LLM-judge labels", "pipeline test", "pinned"]
+          ].map((r, i) => `<tr class="a" ${d(0.2 + i * 0.15)}>${r.map((c, k) => `<td style="${k === 0 ? "font-weight:750;color:var(--blue-ink)" : k === 1 ? "font-family:var(--sans);font-weight:650" : k === 2 ? "font-family:var(--sans)" : ""}">${c}</td>`).join("")}</tr>`).join("")}
+        </table>
+        <div class="row a" ${d(1.3)} style="position:absolute;left:0;right:0;bottom:84px;gap:16px">${["Pinned by SHA-256", "Label distribution reported", "No group in both train and test", "Quality gates in the warehouse"].map((t) => `<span class="chip green">${I("check", 20)}${t}</span>`).join("")}</div>
+        <div class="strip ink a" ${d(1.6)} style="position:absolute;left:0;right:0;bottom:0">${I("shield", 28)}<span>The scripted demo day is only for showing the product. No reported number comes from synthetic data.</span></div>`,
+      say: ["We heard that synthetic data is not useful for a business solution, so every model is now tested on real data.",
+        "M1 on real meetings with human summaries. M2 on Ubuntu chat, where people linked every reply to the message it answers. M3 on 137,000 real merge conflicts with what the developer actually did. M4 on graded answers from 11 real models, and on real failed agent conversations labelled by people.",
+        "How we measure the datasets: every file is pinned by checksum, we report the label distribution, and the split never puts the same meeting, merge or prompt in both train and test."],
+      qa: [["Why public data and not your own users?", "We have no outside users yet; consented product sessions start with the 298B study. Public data with real labels is the honest test until then."],
+        ["Is the test set ever used for tuning?", "No. RouterBench's cost weight is tuned on a validation slice of train; the others have fixed settings."],
+        ["Where is the code?", "benchmarks/ in the repo: fetch.py downloads and verifies, one script per model writes benchmarks/results/*.json."]]
+    },
+    /* 5 models ---------------------------------------------------------- */
+    {
+      arc: 3, num: "06", kicker: "Models", title: "Six catch-up models: search, fine-tuned, and RAG",
       rubric: "Models", speaker: "Ayush", secs: 60,
-      html: `<div class="row" style="gap:22px">${[
+      html: `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">${[
         ["m1-a", "BM25", "Keyword ranking, no training. The baseline.", "CPU · 11 ms p95", "#15171d", "#fff", "baseline"],
         ["m1-b", "ModernBERT-base", "Fine-tuned to pick the events that matter. Live in the product.", "about 11 min per seed", "#2d4bf0", "#e9edff", "extractive"],
-        ["m1-c", "Phi-4-mini + QLoRA", "Writes the catch-up as JSON, citing events.", "about 58 min per seed · 7.9 GB", "#e3962b", "#fdf1de", "generative"],
-        ["m1-d", "Qwen3.5-4B + QLoRA", "Same recipe on a larger base model.", "about 2.8 h per seed · 8.9 GB", "#9a968c", "#fff", "generative"]
-      ].map(([id, name, what, cost, c, bg, kind], i) => `<div class="card tile a" ${d(0.2 + i * 0.18)} style="flex:1;height:420px;background:${bg};border-color:${c === "#9a968c" ? "#e2ded5" : c}">
+        ["m1-c", "Phi-4-mini + QLoRA", "Fine-tuned to write the catch-up as JSON. Sees only the start of a long meeting.", "about 58 min per seed · 7.9 GB", "#e3962b", "#fdf1de", "generative"],
+        ["m1-d", "Qwen3.5-4B + QLoRA", "Same recipe on a larger base model.", "about 2.8 h per seed · 8.9 GB", "#9a968c", "#fff", "generative"],
+        ["m1-e", "RAG: m1-b + Phi-4-mini", "m1-b retrieves the relevant spans from the whole meeting; Phi-4-mini writes from them.", "no extra training · local GPU", "#0c8599", "#e3f6f8", "RAG"],
+        ["m1-f", "RAG: m1-b + GPT-4.1", "Same retrieval, a frontier model writes. Shows the ceiling of RAG.", "API · temperature 0", "#6b3fd4", "#efe9fb", "RAG"]
+      ].map(([id, name, what, cost, c, bg, kind], i) => `<div class="card tile a" ${d(0.15 + i * 0.13)} style="height:228px;padding:22px 26px;gap:8px;background:${bg};border-color:${c === "#9a968c" ? "#e2ded5" : c}">
           <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill" style="background:${c};color:#fff;font-family:var(--mono)">${id}</span><span class="label">${kind}</span></div>
-          <h3 style="margin-top:14px;font-size:34px">${name}</h3><p style="font-size:21px;color:var(--ink2)">${what}</p>
-          <div style="margin-top:auto;font:600 17px var(--mono);color:var(--mute)">${cost}</div></div>`).join("")}</div>
-        <div class="a" ${d(1.1)} style="position:absolute;left:0;right:0;top:450px;height:40px">
-          <svg width="1680" height="40"><defs><linearGradient id="sp" x1="0" x2="1"><stop offset="0" stop-color="#2d4bf0"/><stop offset="1" stop-color="#e3962b"/></linearGradient></defs>
-            <rect x="0" y="16" width="1680" height="8" rx="4" fill="url(#sp)" class="growx" ${d(1.2)}/></svg>
-          <div style="display:flex;justify-content:space-between;font:650 19px var(--sans);color:var(--ink2);margin-top:4px"><span>Safer: claims are the events themselves</span><span>Richer: written summaries, can cite the wrong event</span></div>
-        </div>
-        <div class="strip ink a" ${d(1.6)} style="position:absolute;left:0;right:0;bottom:0">${I("gpu", 28)}<span>Trained on QMSum (1,257 training queries) on one RTX 5080 Laptop GPU, 16 GB. Tested on 281 held-out queries, 3 seeds each.</span></div>`,
-      say: ["We compared four models. BM25 is the keyword baseline. m1-b fine-tunes ModernBERT to pick the most relevant events. m1-c and m1-d fine-tune small language models with QLoRA to write the catch-up.",
-        "All of them were trained on one 16 GB laptop GPU and tested on 281 meetings the models never saw, with three seeds each."],
-      qa: [["Why QMSum and not your own sessions?", "Our product sessions are not annotated yet. QMSum is query-based meeting summarization, the closest public task. Final selection uses the annotated product-session split in 298B."],
-        ["How were labels made for m1-b?", "A span is weakly labelled relevant if it is among the 3 sharing the most content words with the reference summary; four negatives per positive."],
+          <h3 style="margin-top:6px;font-size:28px">${name}</h3><p style="font-size:19px;color:var(--ink2)">${what}</p>
+          <div style="margin-top:auto;font:600 16px var(--mono);color:var(--mute)">${cost}</div></div>`).join("")}</div>
+        <div class="strip ink a" ${d(1.2)} style="position:absolute;left:0;right:0;bottom:0">${I("gpu", 28)}<span>QMSum: 1,257 training queries, 281 held-out test queries. Fine-tuned on one RTX 5080 Laptop GPU, 16 GB; 3 seeds each.</span></div>`,
+      say: ["We now compare six catch-up models. BM25 is the baseline. m1-b fine-tunes ModernBERT to pick the relevant events. m1-c and m1-d fine-tune small language models to write the catch-up.",
+        "New since the feedback: two RAG models. Our m1-b retriever finds the relevant spans anywhere in the meeting, then a language model writes from them: Phi-4-mini locally, or GPT-4.1 as a ceiling.",
+        "RAG matters because m1-c, at its 1,024-token training length, only sees the start of a long meeting."],
+      qa: [["Why QMSum and not your own sessions?", "QMSum is real meetings with human-written queries and summaries, the closest public task. Our product sessions are not annotated yet; the final selection runs on consented, annotated product sessions in 298B."],
+        ["Is RAG fine-tuned?", "No. m1-e uses the m1-c base model without fine-tuning, so the comparison isolates retrieval. Fine-tuning the RAG writer is the next step."],
         ["m1-d seeds?", "Seed 13 is scored; seeds 29 and 47 are still generating on the lab GPU."]]
     },
-    /* 6 ---------------------------------------------------------------- */
+    /* 6 results --------------------------------------------------------- */
     {
-      arc: 3, num: "06", kicker: "Results", title: "On unseen meetings, our models beat the baselines",
+      arc: 3, num: "07", kicker: "Model 1 results", title: "On unseen meetings, our models beat the baselines",
       rubric: "Evaluation", speaker: "Pramod", secs: 75,
       html: `<div class="row" style="gap:60px">
           <div style="flex:1"><div class="label a" ${d(0)}>Finding the evidence · ROUGE-1</div>
             ${hbars([["Lead-3", 21.87, "#b9b6ad"], ["BM25", 24.66, "#15171d"], ["m1-b", 25.90, "#2d4bf0", "+1.24, CI [0.43, 2.14]"]], 46, "", 0.2)}</div>
           <div style="flex:1"><div class="label a" ${d(0.5)}>Writing the catch-up · ROUGE-L</div>
-            ${hbars([["BM25", 16.39, "#15171d"], ["m1-d (seed 13)", 17.09, "#9a968c"], ["m1-c", 19.20, "#e3962b", "+2.81, CI [1.34, 4.30]"]], 34, "", 0.7)}</div>
+            ${hbars([["BM25", 16.39, "#15171d"], ["m1-d (seed 13)", 17.09, "#9a968c"], ["m1-c", 19.20, "#e3962b", "+2.81, CI [1.34, 4.30]"],
+              ...RAG.map(([id, label, color]) => [label, NUM[id] ? NUM[id].rl : 0, color, NUM[id] ? NUM[id].note : "running"])], 34, "", 0.7)}</div>
         </div>
-        <div class="row" style="position:absolute;left:0;right:0;top:330px;gap:70px">
-          ${ring(100, "#2d4bf0", "m1-b outputs valid", "every claim cites a real event", 1.6)}
-          ${ring(76, "#e3962b", "m1-c outputs valid", "strict scoring: invalid counts as empty", 1.8)}
-          ${ring(69, "#9a968c", "m1-d outputs valid", "bigger model, more broken JSON", 2.0)}
+        <div class="row" style="position:absolute;left:0;right:0;top:420px;gap:50px">
+          ${ring(100, "#2d4bf0", "m1-b valid", "every claim cites a real event", 1.6)}
+          ${ring(76, "#e3962b", "m1-c valid", "invalid counts as empty", 1.8)}
+          ${RAG.map(([id, label, color], i) => NUM[id] ? ring(NUM[id].valid, color, `${id} valid`, label, 2.0 + 0.2 * i) : "").join("")}
         </div>
-        <div class="strip blue a" ${d(2.4)} style="position:absolute;left:0;right:0;bottom:0">${I("shield", 28)}<span>Mean of 3 seeds, 281 held-out queries, paired bootstrap 95% CIs: both gains are above zero. m1-b serves live; m1-c is the best writer.</span></div>`,
+        <div class="strip blue a" ${d(2.4)} style="position:absolute;left:0;right:0;bottom:0">${I("shield", 28)}<span>281 held-out queries, strict scoring, paired bootstrap 95% CIs. m1-b serves live: every output is valid.</span></div>`,
       say: ["Left: finding the right evidence. m1-b beats BM25 and Lead-3, and the confidence interval on the gain is above zero.",
-        "Right: writing the catch-up. m1-c beats BM25 by 2.81 ROUGE-L points averaged over three seeds, again with the interval above zero. The larger m1-d did not help at this budget.",
-        "Below: validity. Every m1-b output is valid and cited, which is why it serves the live join path. m1-c writes better summaries but a quarter of its outputs break the contract."],
+        "Right: writing the catch-up. m1-c beats BM25 by 2.81 ROUGE-L points over three seeds. The two RAG rows show what happens when the writer sees the relevant spans from the whole meeting.",
+        "Below: validity. Every m1-b output is valid and cited, which is why it serves the live join path."],
       qa: [["Are the m1-b ROUGE-L and BERTScore gains significant?", "No. Those two are ties with BM25; ROUGE-1 and ROUGE-2 are significant."],
         ["Is m1-b slower?", "Yes, about 80 times BM25 on GPU (863 ms vs 11 ms p95), still interactive. In the demo it answers in about 0.3 s once warm."],
         ["Why is m1-c invalid 24% of the time?", "Mostly repeated claims or JSON cut off at the token limit. It can also cite a real event that does not support its claim, which m1-b cannot do."],
-        ["MAST?", "The MAST numbers are a pipeline pilot with a substitute judge, not a reproduction of the paper's o1 result."]]
+        ["Is m1-f fair? It uses GPT-4.1.", "It is a ceiling, not a product choice: same retrieval and prompt, a much larger writer behind an API. m1-e is the deployable RAG."]]
+    },
+    /* accuracy: right flow vs wrong flow --------------------------------- */
+    {
+      arc: 4, num: "08", kicker: "How we measure accuracy", title: "What a right answer is, and what a wrong one costs",
+      rubric: "Evaluation method", speaker: "Pramod", secs: 75,
+      html: `<div style="display:grid;grid-template-columns:200px 1fr 1fr 230px;gap:0;font-family:var(--sans)">
+        <div class="label a" ${d(0)} style="padding:0 0 12px">Model</div><div class="label a" ${d(0)} style="padding:0 0 12px;color:var(--green)">Right flow</div><div class="label a" ${d(0)} style="padding:0 0 12px;color:var(--red)">Wrong flow</div><div class="label a" ${d(0)} style="padding:0 0 12px">Metric</div>
+        ${[
+          ["M1 catch-up", "Every claim is supported by the event it cites, in the right status", "Invented or unsupported claim, missed blocker, broken output", "ROUGE vs human summary, valid rate"],
+          ["M2 addressee", "The message goes to the person a human annotator chose", "Instruction lands with the wrong teammate or agent", "Addressee accuracy"],
+          ["M3 conflicts", "Same action the developer took: A, B, merge, or ask a person", "A wrong resolution applied silently", "Macro-F1, harmful-merge rate"],
+          ["M4 routing", "The chosen agent answers correctly, at the lowest cost", "Wrong agent, or the run fails: find who caused it", "Accuracy, relative cost, attribution"]
+        ].map(([m, ok, bad, met], i) => `<div class="a" ${d(0.3 + i * 0.25)} style="display:contents">
+          <div style="border-top:1.5px solid var(--line);padding:22px 0;font:700 24px var(--display)">${m}</div>
+          <div style="border-top:1.5px solid var(--line);padding:18px 18px 18px 0"><div style="display:flex;gap:10px;align-items:flex-start;background:var(--green-soft);border-radius:14px;padding:14px 16px;font:550 19px/1.35 var(--sans);color:#0b6b4c">${I("check", 22)}<span>${ok}</span></div></div>
+          <div style="border-top:1.5px solid var(--line);padding:18px 18px 18px 0"><div style="display:flex;gap:10px;align-items:flex-start;background:var(--red-soft);border-radius:14px;padding:14px 16px;font:550 19px/1.35 var(--sans);color:#9c2a14"><span style="font-weight:800">✗</span><span>${bad}</span></div></div>
+          <div style="border-top:1.5px solid var(--line);padding:22px 0;font:600 18px var(--mono);color:var(--blue-ink)">${met}</div></div>`).join("")}
+        </div>
+        <div class="strip ink a" ${d(1.6)} style="position:absolute;left:0;right:0;bottom:0">${I("target", 28)}<span>Labels from people or real outcomes, held-out test sets, every gain with a 95% CI against a baseline.</span></div>`,
+      say: ["We were asked how we know a flow is right or wrong. For each model we fixed this before testing.",
+        "For the catch-up, right means every claim is backed by the event it cites. For addressing, right means the message reaches the person a human annotator picked. For conflicts, right means the same action the developer actually took, and the costly error is a wrong resolution applied silently. For routing, right means the chosen agent answers correctly at the lowest cost; when a run fails, we measure whether we can find the agent that caused it.",
+        "Every number comes with a baseline and a confidence interval."],
+      qa: [["Who decides the ground truth?", "People or real outcomes: human summaries (QMSum), human reply links (IRC), the resolution the developer committed (MergeBERT), benchmark answer keys (RouterBench), human failure annotations (Who&When)."],
+        ["What about MAST?", "MAST's 14 failure modes (specification, inter-agent misalignment, verification) are our vocabulary for wrong flows. Its full-file labels come from an LLM judge, so we use them as a taxonomy and pipeline test, not as ground truth."]]
+    },
+    /* M3 conflicts ------------------------------------------------------- */
+    {
+      arc: 4, num: "09", kicker: "Conflict resolution · M3", title: "M3 cuts silent wrong merges from 81% to 6%",
+      rubric: "Evaluation", speaker: "Manav", secs: 75,
+      html: `<div class="row" style="gap:50px">
+          <div style="flex:1.1"><div class="label a" ${d(0)}>Accuracy against what the developer did</div>
+            ${hbars([["Last writer wins", 19.18, "#15171d"], ["Majority class", 35.42, "#b9b6ad"], ["M3 classifier", 70.54, "#2d4bf0", "macro-F1 0.695"]], 100, "", 0.2)}
+            <div class="label a" ${d(1.0)} style="margin-top:40px">Wrong resolution applied without asking (lower is better)</div>
+            ${hbars([["Last writer wins", 80.82, "#d6452a"], ["M3 classifier", 17.17, "#e3962b"], ["M3, safe mode", 6.19, "#13936a", "asks a person when unsure"]], 100, "", 1.2)}</div>
+          <div class="card a" ${d(1.8)} style="flex:0.9;padding:26px 30px">
+            <div class="label">How it gets resolved: safe mode</div>
+            <div style="font:500 19px/1.45 var(--sans);color:var(--ink2);margin:10px 0 18px">M3 applies a resolution only when it is confident; everything else goes to the session owner with both versions side by side.</div>
+            <table class="mini"><tr><th>Confidence</th><th>Auto-resolved</th><th>Correct</th><th>Silent errors</th></tr>
+            ${[["0.5", 54.6, 76.8, 12.7], ["0.7", 38.0, 83.7, 6.2], ["0.9", 8.6, 93.2, 0.6]].map(([t, a, c, h]) => `<tr${t === "0.7" ? ' style="background:var(--green-soft)"' : ""}><td>≥ ${t}</td><td>${a}%</td><td>${c}%</td><td>${h}%</td></tr>`).join("")}</table>
+            <div style="font:500 17px var(--sans);color:var(--mute);margin-top:14px">Test labels: accept A 5,345 · accept B 5,158 · merge 6,867 · needs a person 9,525</div>
+          </div></div>
+        <div class="strip blue a" ${d(2.4)} style="position:absolute;left:0;right:0;bottom:0">${I("merge", 28)}<span>MergeBERT (FSE 2022): 136,793 real GitHub conflicts, split by merge. Gain over last-writer-wins: +51.4 pts, CI [50.6, 52.1].</span></div>`,
+      say: ["How do we measure conflict resolution? On real merge conflicts from GitHub, where we know what the developer actually did: kept one side, kept the other, combined them, or wrote something new, which means a person had to step in.",
+        "Last writer wins, what most editors do, matches the developer only 19% of the time. Our M3 classifier matches 70.5%, macro-F1 0.695, just under our 0.70 target.",
+        "How does it get resolved safely? M3 only auto-resolves when it is confident and sends the rest to a person. At 0.7 confidence it handles 38% of conflicts automatically at 84% accuracy, and silent wrong merges drop from 81% to 6%."],
+      qa: [["Is code merging the same as your shared document?", "Same structure: two concurrent edits on a common base and one of four actions. The product's document edits are the 298B target; this is the real-data test of the decision logic."],
+        ["Why not an LLM?", "This first model uses 20 structural features and gradient boosting, fast and explainable. The planned ModernBERT pairwise and Qwen LoRA arms (m3-b, m3-c) read the text itself."],
+        ["Leakage?", "The split is by merge scenario: no conflict from the same merge appears in both train and test."]]
+    },
+    /* M4 routing + attribution ------------------------------------------- */
+    {
+      arc: 4, num: "10", kicker: "Routing and agent-to-agent · M4", title: "Routing: 92% of GPT-4 accuracy at 46% of its cost",
+      rubric: "Evaluation", speaker: "Shriram", secs: 75,
+      html: `<div class="row" style="gap:40px">
+          <div style="flex:1.15"><div class="label a" ${d(0)}>7,400 held-out prompts, 11 LLMs · accuracy vs cost</div>${routeSVG()}</div>
+          <div style="flex:0.85"><div class="label a" ${d(1.2)}>A run failed: which agent caused it? 184 real logs</div>
+            ${hbars([["Random agent", 33.23, "#b9b6ad"], ["Most active", 39.13, "#9a968c"], ["Last agent", 43.48, "#15171d"], ["LLM judge", 65.22, "#2d4bf0", "+26 pts, CI [16, 36]"]], 100, "", 1.4)}
+            <div class="a" ${d(2.2)} style="font:500 18px/1.45 var(--sans);color:var(--ink2);margin-top:22px">The judge also finds the exact step in 41% of runs. Logs from Who&When (ICML 2025), responsible agent labelled by people.</div></div>
+        </div>
+        <div class="strip blue a" ${d(2.6)} style="position:absolute;left:0;right:0;bottom:0">${I("route", 28)}<span>RouterBench: 36,497 graded prompts (MMLU, GSM8K, ARC, MBPP …). Cost weight tuned on validation only.</span></div>`,
+      say: ["What does good routing look like? The task goes to the agent that answers correctly, and it costs as little as possible.",
+        "On RouterBench, real answers from 11 models on 36,000 prompts, always using GPT-4 gets 84% right. Our router gets 78% at 46% of the cost. The oracle shows the headroom: 96% at 6% of the cost.",
+        "And when agents talk to each other and a run fails, can we find who caused it? On 184 real failed agent conversations, an LLM judge names the right agent 65% of the time, against 33% for random."],
+      qa: [["Why not beat GPT-4 accuracy?", "A text-only router cannot know which model will be right on every prompt; the oracle gap is the target for the planner and router arms in 298B."],
+        ["Is the judge result comparable to the paper?", "Not directly: our judge sees the correct answer, which the paper reports as a separate setting. The paper's best method reports 53.5% agent-level accuracy."],
+        ["Are costs real prices?", "They are RouterBench's recorded costs, shown relative to GPT-4, not a quote."]]
+    },
+    /* scoreboard --------------------------------------------------------- */
+    {
+      arc: 4, num: "11", kicker: "How well each model does its job", title: "Each model against its baseline, on real held-out data",
+      rubric: "Evaluation", speaker: "Naman", secs: 60,
+      html: `<table class="mini" style="font-size:21px">
+          <tr><th>Model and task</th><th>Real test data</th><th>Baseline</th><th>Ours</th><th>Gain, 95% CI</th></tr>
+          ${[
+            ["M1 · find the evidence", "QMSum, 281 queries", "BM25 24.66", "m1-b 25.90", "+1.24 [0.43, 2.14] ROUGE-1"],
+            ["M1 · write the catch-up", "QMSum, 281 queries", "BM25 16.39", "m1-c 19.20", "+2.81 [1.34, 4.30] ROUGE-L"],
+            ["M2 · who is it for", "Ubuntu IRC, 2,637 messages", "previous speaker 43.7%", "85.6%", "+41.9 [39.7, 44.0] pts"],
+            ["M3 · resolve a conflict", "GitHub merges, 26,895", "last writer wins 19.2%", "70.5%", "+51.4 [50.6, 52.1] pts"],
+            ["M4 · route the task", "RouterBench, 7,400 prompts", "GPT-4 84.3% at 100% cost", "77.8% at 46% cost", "−6.6 [−7.4, −5.7] pts, −54% cost"],
+            ["M4 · find the failing agent", "Who&When, 184 runs", "most active 39.1%", "65.2%", "+26.1 [15.8, 36.4] pts"]
+          ].map((r, i) => `<tr class="a" ${d(0.2 + i * 0.18)}>${r.map((c, k) => `<td style="${k === 3 ? "font-weight:750;color:var(--blue-ink)" : k === 0 ? "font-family:var(--sans);font-weight:650" : ""}">${c}</td>`).join("")}</tr>`).join("")}
+        </table>
+        <div class="strip amber a" ${d(1.6)} style="position:absolute;left:0;right:0;bottom:0">${I("target", 28)}<span>Where we are short: M3 macro-F1 0.695 vs the 0.70 target, and the M4 router trades 6.6 points of accuracy for half the cost.</span></div>`,
+      say: ["Here is how well each model does its own task, all on real, held-out data with a baseline and a confidence interval.",
+        "M1, M2, M3 and attribution beat their baselines; the router keeps 92% of GPT-4 accuracy at half the cost. We also say where we are short: M3 is just under its 0.70 target, and the router trades some accuracy for half the cost."],
+      qa: [["Are M2 to M4 final models?", "No. They are first models on public real data: logistic regression and gradient boosting, so the numbers are a floor. The transformer arms planned in ADR-005 style matrices come in 298B, on the same splits."]]
     },
     /* 7 ---------------------------------------------------------------- */
     {
-      arc: 4, num: "07", kicker: "Live demo", title: "One team, one late joiner, one button for the pipeline",
+      arc: 5, num: "12", kicker: "Live demo", title: "One team, one late joiner, one button for the pipeline",
       rubric: "Live demo", speaker: "Manav", secs: 150, flag: "switch to the browser",
       html: `${win("../presentation-m1/figures/workspace_catchup.png", "Team workspace", "left:0;top:0;width:900px;height:700px", 0.2)}
         ${win("figures/pipeline_tab.png", "Data pipeline", "left:560px;top:300px;width:620px", 0.5)}
@@ -357,7 +488,7 @@ window.ARC = ["Problem", "System", "Data", "Models", "Demo", "Next"];
     },
     /* 8 ---------------------------------------------------------------- */
     {
-      arc: 5, num: "08", kicker: "Warehouse and cloud", title: "Warehouse: yes. Cloud: when the first outside user arrives",
+      arc: 6, num: "13", kicker: "Warehouse and cloud", title: "Warehouse: yes. Cloud: when the first outside user arrives",
       rubric: "Cloud justification", speaker: "Naman", secs: 60,
       html: `<div class="row" style="gap:28px;align-items:stretch">
           <div class="card tile a" ${d(0.2)} style="flex:1;border-color:var(--green);background:var(--green-soft)">
@@ -384,13 +515,13 @@ window.ARC = ["Problem", "System", "Data", "Models", "Demo", "Next"];
     },
     /* 9 ---------------------------------------------------------------- */
     {
-      arc: 5, num: "09", kicker: "Next", title: "298B: three more models and a real study",
+      arc: 6, num: "14", kicker: "Next", title: "298B: stronger models and a real study",
       rubric: "Future work", speaker: "Shriram", secs: 45,
       html: `<div class="row" style="gap:22px">${[
-        ["Done in 298A", "#13936a", "var(--green-soft)", ["Live sessions with people and agents", "M1 catch-up trained and served", "Warehouse with 24 quality gates"]],
-        ["M2 attribution", "#2d4bf0", "#fff", ["Who an instruction is for", "Target: macro-F1 of at least 0.75"]],
-        ["M3 arbitration", "#2d4bf0", "#fff", ["Accept A, accept B, merge or escalate", "Target: macro-F1 of at least 0.70, safer than last-writer-wins"]],
-        ["M4 routing", "#2d4bf0", "#fff", ["Split work and route it", "Must emit a valid plan first"]],
+        ["Done in 298A", "#13936a", "var(--green-soft)", ["Live sessions with people and agents", "M1 catch-up trained, served, plus RAG", "Warehouse with 24 quality gates"]],
+        ["M2 attribution", "#2d4bf0", "#fff", ["First model: 85.6% on human-linked chat", "Next: a transformer ranker, then our own sessions"]],
+        ["M3 arbitration", "#2d4bf0", "#fff", ["First model: macro-F1 0.695, target 0.70", "Next: ModernBERT and Qwen LoRA that read the code"]],
+        ["M4 routing", "#2d4bf0", "#fff", ["92% of GPT-4 accuracy at 46% cost", "Next: close the gap to the oracle; LLM blame on live runs"]],
         ["Study and cloud", "#e3962b", "var(--amber-soft)", ["Controlled multiplayer study", "Annotated product sessions for final M1 choice", "Cloud deployment"]]
       ].map(([h, c, bg, items], i) => `<div class="card tile a" ${d(0.2 + i * 0.16)} style="flex:1;height:400px;background:${bg};border-color:${c}">
           <div style="width:44px;height:6px;border-radius:3px;background:${c}"></div><h3>${h}</h3>
@@ -399,7 +530,7 @@ window.ARC = ["Problem", "System", "Data", "Models", "Demo", "Next"];
           <div style="font:750 64px var(--display);letter-spacing:-0.02em">Thank you. Questions?</div>
           <div style="font:600 20px var(--mono);color:var(--mute)">github.com/ayushgawai/multiplayer-agent-sessions</div></div>`,
       say: ["In 298A we built the platform, trained and served the catch-up model, and built the warehouse behind it.",
-        "In 298B we train the other three models on the same platform, run a controlled study with real teams, choose the final catch-up model on our annotated product sessions, and deploy to the cloud.",
+        "M2 to M4 already have first models on real data. In 298B we replace them with transformer models on the same splits, run a controlled study with real teams, choose the final catch-up model on our annotated product sessions, and deploy to the cloud.",
         "Thank you. We are happy to take questions."],
       qa: [["Biggest risk for 298B?", "Annotation volume for the product-session split and the study; the platform and evaluation harness are already in place."]]
     }

@@ -425,7 +425,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--seeds", default=",".join(map(str, SEEDS)))
     parser.add_argument("--max-examples", type=int, help="debug only; omit for the reported run")
     parser.add_argument("--skip-m1b", action="store_true")
-    parser.add_argument("--generator", choices=["m1-c", "m1-d"], help="contract-view run for a QLoRA generator")
+    parser.add_argument("--generator", choices=["m1-c", "m1-d", "m1-e", "m1-f"], help="contract-view run for a generator (m1-e/m1-f: generate first with benchmarks/m1_rag.py)")
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval" / "results" / "qmsum_aux")
     args = parser.parse_args(argv)
 

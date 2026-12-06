@@ -106,7 +106,7 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 
 ## Current status (update on pull / after each feature)
 
-**Last updated:** 2026-12-05 (end-to-end demo PR #97; m1-c/m1-d trained 3 seeds; m1-c 3-seed and m1-d seed-13 test results)
+**Last updated:** 2026-12-05 (real-data benchmarks for M2/M3/M4 and M1 RAG candidates m1-e/m1-f; final deck 15 slides)
 
 - Session service on `main`: durable event log (SQLAlchemy; SQLite in CI, Postgres in Compose) and Redis or in-process fan-out (ADR-002). OpenAPI routes unchanged.
 - React 18 client, CRDT server, and presence on `main` (DAT-15, DAT-16, DAT-17 / PRs #12, #13, #14).
@@ -120,7 +120,14 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 - Workbook 2 on `main`: `docs/reports/T4.A6.docx` (the earlier `T4.A5.docx` name was a typo and is removed). Built by `docs/reports/build_t4a6.py`; counts from `docs/reports/t4a6_data_facts.py`.
 - Team Meeting 2 deck on `main`: `docs/presentation-wb2/presenter.html` (opens `audience.html`; 15 slides, press F for full screen, speaker script and Q&A per slide) and `docs/slides/T4-Workbook2.pptx` (same slides as images, notes included). Who does what in the demo: `docs/demo/TEAM_MEETING_2_CHECKLIST.md`.
 - Source-to-warehouse pipeline: `infra/warehouse/pipeline.py` (DuckDB, run history; PR #33). Final demo: 4 sources (QMSum, MAST, session events exported by `scripts/export_session_events.py`, M1 per-example scores), 24 quality gates, Data pipeline tab (`#pipeline`) that runs it live. Warehouse kept, cloud deferred to 298B: `docs/reports/T4-TA-aws-airflow-justification.md`.
-- Final-demo deck: `docs/presentation-final/` (animated HTML, presenter view) and `docs/slides/T4-Final-Demo.pptx`; 10 slides, speakers assigned by ownership (change in `slides.js`).
+- Final-demo deck: `docs/presentation-final/` (animated HTML, presenter view) and `docs/slides/T4-Final-Demo.pptx`; 15 slides, including real datasets, right vs wrong flow, M3 conflicts, M4 routing and attribution, scoreboard, speakers assigned by ownership (change in `slides.js`).
+- **Real-data benchmarks** (`benchmarks/`, README has the table and commands; data gitignored, SHA-256 pinned). Professor feedback: no synthetic data for accuracy. Results on held-out test splits:
+  - M2 addressee, Ubuntu IRC (human reply links): ranker 85.6% vs previous speaker 43.7% and name mention 81.2%.
+  - M3 conflicts, MergeBERT (developer-committed resolutions, 26,895 test): 70.5% accuracy, macro-F1 0.695 (target 0.70) vs last-writer-wins 19.2%; safe mode at 0.7 cuts silent wrong merges from 80.8% to 6.2%.
+  - M4 routing, RouterBench (11 LLMs): 77.8% at 46% of GPT-4 cost vs GPT-4 84.3%; oracle 96.2% at 6%.
+  - M4 attribution, Who&When (184 human-labelled failed runs): GPT-4.1 judge 65.2% vs most active 39.1% (judge sees the correct answer, so not the paper's setting).
+  - MAST full-file labels are from an LLM judge; use MAST as taxonomy and pipeline test, not ground truth.
+- **M1 RAG candidates** (ADR-006): m1-e = m1-b retrieval + Phi-4-mini zero-shot; m1-f = same retrieval + GPT-4.1. m1-f generated; m1-e generating on the lab GPU after m1-d, then both are scored with `python -m eval.qmsum_aux_eval --generator m1-e|m1-f --seeds 0`.
 - CI now runs agent-runtime and warehouse tests; lock refreshed; checkpoint utility accepts remote URIs (PR #32).
 - **m1-b (ModernBERT selector) trained, 3 seeds, and evaluated on the QMSum test split (PR #93, `docs/reports/M1_first_model_results.md`).** 281 queries: ROUGE-1 25.90 / ROUGE-2 9.25 / ROUGE-L 17.24 vs BM25 24.66 / 8.26 / 16.88; ROUGE-1 and ROUGE-2 gains significant (paired bootstrap), ROUGE-L and BERTScore ties; 100% contract-valid; p95 863 ms vs 11 ms. Auxiliary evidence only, not the ADR-005 selection.
 - MAST judge pilot (PR #93, `models/baseline_mast/results/pilot-2026-12-04/`): substitute judge, 44/44 parsed, accuracy 0.70 / kappa 0.23 on 40 released-label traces; over-flags. Not an o1 reproduction.

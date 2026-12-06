@@ -1,0 +1,51 @@
+{
+  "git_sha": "6d1db78",
+  "task": "M2 addressee attribution on real multi-party chat",
+  "dataset": {
+    "name": "Ubuntu IRC disentanglement (Kummerfeld et al., ACL 2019), human reply-to links",
+    "source": "huggingface.co/datasets/jkkummerfeld/irc_disentangle (ubuntu)",
+    "split": "official: train single-annotated, test triple-annotated and adjudicated",
+    "n_train_examples": 36450,
+    "n_test_examples": 2637,
+    "test_share_with_name_mention": 0.6367083807356845,
+    "mean_candidates_test": 12.212362533181645
+  },
+  "accuracy": {
+    "previous_speaker": 0.43686006825938567,
+    "name_mention": 0.8122866894197952,
+    "m2_ranker": 0.8558968524838833
+  },
+  "accuracy_without_name_mention": {
+    "previous_speaker": 0.5824634655532359,
+    "name_mention": 0.5824634655532359,
+    "m2_ranker": 0.7045929018789144
+  },
+  "ranker_minus_previous_speaker": {
+    "diff": 0.4190367842244976,
+    "ci95": [
+      0.3970420932878271,
+      0.43951459992415626
+    ]
+  },
+  "ranker_minus_name_mention": {
+    "diff": 0.04361016306408805,
+    "ci95": [
+      0.03337125521425863,
+      0.05384907091391733
+    ]
+  },
+  "ranker_weights": {
+    "distance": -2.242,
+    "recency_rank": -0.047,
+    "most_recent": 0.317,
+    "mentioned": 1.035,
+    "starts_with_nick": 0.458,
+    "they_mentioned_me": 0.7,
+    "i_mentioned_them_before": 0.092,
+    "minutes_since": -0.02,
+    "they_asked": 0.038,
+    "their_lines": 0.265,
+    "word_overlap": 0.11,
+    "i_ask": -0.092
+  }
+}
