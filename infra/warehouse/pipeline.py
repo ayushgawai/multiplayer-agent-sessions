@@ -48,6 +48,7 @@ RUN = {"id": ""}  # current run id, read by the quality stage
 SPLITS = ("train", "val", "test")
 FULL_NAME = "MAD_full_dataset.json"
 PREVIEW = 500
+PAYLOAD_TEXT_KEYS = ("text", "thought", "output", "error", "summary", "reason", "message")  # as serving/adapters/m1.py
 
 
 class PipelineError(Exception):
@@ -135,7 +136,46 @@ def ingest(con, root: Path) -> tuple[int, int]:
                 split_sha[s], now,
             ))  # fmt: skip
     con.executemany("INSERT INTO raw.qmsum_examples VALUES (?,?,?,?,?,?,?,?,?,?)", qrows)
-    return len(rows) + len(qrows), len(rows) + len(qrows)
+    n_prod = ingest_product(con, root, now)
+    return len(rows) + len(qrows) + n_prod, len(rows) + len(qrows) + n_prod
+
+
+def ingest_product(con, root: Path, now: datetime) -> int:
+    """The product's own data: session-service event exports and the M1 evaluation outputs.
+
+    Both are optional (a fresh clone has no recorded session); the tables always exist.
+    """
+    con.execute("""CREATE TABLE raw.session_events (
+        session_id VARCHAR, seq INTEGER, ts TIMESTAMP, actor_id VARCHAR, actor_kind VARCHAR,
+        actor_name VARCHAR, actor_role VARCHAR, event_type VARCHAR, text VARCHAR,
+        source_file VARCHAR, loaded_at TIMESTAMP)""")
+    con.execute("""CREATE TABLE raw.m1_eval_scores (
+        view VARCHAR, run_name VARCHAR, example_id VARCHAR, metric VARCHAR, value DOUBLE,
+        source_file VARCHAR, source_sha256 VARCHAR, loaded_at TIMESTAMP)""")
+    ev = []
+    for f in sorted((root / "sessions" / "raw").glob("session_*.jsonl")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            e = json.loads(line)
+            a, pl = e.get("actor") or {}, e.get("payload") or {}
+            text = next((str(pl[k]) for k in PAYLOAD_TEXT_KEYS if pl.get(k) not in (None, "")), None)
+            ev.append((e["session_id"], e["seq"], e["ts"], a.get("id"), a.get("kind"), a.get("display_name"),
+                       a.get("role"), e["type"], text, f.name, now))  # fmt: skip
+    if ev:
+        con.executemany("INSERT INTO raw.session_events VALUES (?,?,?,?,?,?,?,?,?,?,?)", ev)
+    sc = []
+    results = root.parent / "eval" / "results" / "qmsum_aux"
+    for f in sorted(results.glob("qmsum_test*_per_example.json")):
+        view = "selection" if f.name == "qmsum_test_per_example.json" else "contract"
+        d, digest = json.loads(f.read_text(encoding="utf-8")), sha256(f)
+        for run_name, per in d["runs"].items():
+            for key, values in per.items():
+                metric = key.removeprefix("per_example_")
+                sc += [(view, run_name, eid, metric, None if v is None else float(v), f.name, digest, now)
+                       for eid, v in zip(d["example_ids"], values)]  # fmt: skip
+    if sc:
+        con.executemany("INSERT INTO raw.m1_eval_scores VALUES (?,?,?,?,?,?,?,?)", sc)
+    log(f"  product sources: {len(ev)} session events, {len(sc)} M1 evaluation scores")
+    return len(ev) + len(sc)
 
 
 def clean(con, root: Path) -> tuple[int, int]:
@@ -189,9 +229,26 @@ def clean(con, root: Path) -> tuple[int, int]:
                trim(query) AS query, trim(reference_summary) AS reference_summary,
                n_spans, context_chars, context_words, context_fingerprint
         FROM raw.qmsum_examples""")
-    return raw_n + raw_q, count(con, "staging.mast_traces_clean") + count(
+
+    # Product: one row per (session, seq); refused writes dropped; candidate and seed parsed
+    # from the evaluation run name ("m1-b (ModernBERT) seed 13" -> m1-b, 13).
+    dup = con.execute("SELECT count(*) - count(DISTINCT (session_id, seq)) FROM raw.session_events").fetchone()[0]
+    if dup:
+        raise PipelineError(f"session events: {dup} duplicate (session_id, seq) rows")
+    con.execute("""CREATE TABLE staging.session_events_clean AS
+        SELECT session_id, seq, ts, actor_id, actor_kind, coalesce(trim(actor_name), actor_id) AS actor_name,
+               actor_role, event_type, trim(text) AS text, length(trim(coalesce(text, ''))) AS text_chars
+        FROM raw.session_events WHERE event_type <> 'rejected'""")
+    con.execute("""CREATE TABLE staging.m1_eval_long AS
+        SELECT view, regexp_extract(run_name, '^([a-z0-9-]+)', 1) AS candidate,
+               try_cast(nullif(regexp_extract(run_name, 'seed ([0-9]+)', 1), '') AS INTEGER) AS seed,
+               example_id, metric, value
+        FROM raw.m1_eval_scores WHERE value IS NOT NULL""")
+    n_prod_in = count(con, "raw.session_events") + count(con, "raw.m1_eval_scores")
+    n_prod_out = count(con, "staging.session_events_clean") + count(con, "staging.m1_eval_long")
+    return raw_n + raw_q + n_prod_in, count(con, "staging.mast_traces_clean") + count(
         con, "staging.qmsum_examples_clean"
-    )
+    ) + n_prod_out
 
 
 def transform(con, root: Path) -> tuple[int, int]:
@@ -238,8 +295,27 @@ def transform(con, root: Path) -> tuple[int, int]:
                len(string_split(reference_summary, ' ')) AS reference_words,
                context_words
         FROM staging.qmsum_examples_clean""")
+    # Product marts: who did what in which session, and how each M1 candidate scored per example.
+    con.execute("""CREATE TABLE marts.dim_participant AS
+        SELECT row_number() OVER (ORDER BY session_id, actor_id) AS participant_key, *
+        FROM (SELECT session_id, actor_id, max(actor_name) AS display_name, max(actor_kind) AS kind,
+                     max(actor_role) AS role
+              FROM staging.session_events_clean GROUP BY 1, 2)""")
+    con.execute("""CREATE TABLE marts.dim_session AS
+        SELECT session_id, count(*) AS n_events, count(DISTINCT actor_id) AS n_participants,
+               min(ts) AS first_event_at, max(ts) AS last_event_at
+        FROM staging.session_events_clean GROUP BY 1""")
+    con.execute("""CREATE TABLE marts.fact_session_event AS
+        SELECT e.session_id, e.seq, e.ts, p.participant_key, e.event_type, e.text_chars
+        FROM staging.session_events_clean e
+        LEFT JOIN marts.dim_participant p ON p.session_id = e.session_id AND p.actor_id = e.actor_id""")
+    con.execute("""CREATE TABLE marts.fact_m1_eval AS
+        PIVOT staging.m1_eval_long ON metric IN ('rouge_1', 'rouge_2', 'rouge_l', 'bertscore_f1', 'valid')
+        USING first(value) GROUP BY view, candidate, seed, example_id""")
     n_in = count(con, "staging.mast_traces_clean") + count(con, "staging.qmsum_examples_clean")
+    n_in += count(con, "staging.session_events_clean") + count(con, "staging.m1_eval_long")
     n_out = count(con, "marts.fact_trace") + count(con, "marts.fact_m1_example")
+    n_out += count(con, "marts.fact_session_event") + count(con, "marts.fact_m1_eval")
     return n_in, n_out
 
 
@@ -293,6 +369,19 @@ def quality(con, root: Path) -> tuple[int, int]:
         ("fact_trace rows with unmatched dimension key", 0,
          q("SELECT count(*) FROM marts.fact_trace WHERE framework_key IS NULL OR llm_key IS NULL"
            " OR benchmark_key IS NULL")),
+        ("session events: reconcile staging = fact_session_event",
+         q("SELECT count(*) FROM staging.session_events_clean"), q("SELECT count(*) FROM marts.fact_session_event")),
+        ("session events with no participant", 0,
+         q("SELECT count(*) FROM marts.fact_session_event WHERE participant_key IS NULL")),
+        ("session events: seq gaps within a session (refused writes excepted)", 0,
+         q("SELECT count(*) FROM (SELECT session_id, max(seq) - min(seq) + 1 - count(*) AS gaps"
+           " FROM raw.session_events GROUP BY 1) WHERE gaps <> 0")),
+        ("m1 eval: example ids not in the QMSum test split", 0,
+         q("SELECT count(*) FROM marts.fact_m1_eval e WHERE NOT EXISTS (SELECT 1 FROM marts.fact_m1_example x"
+           " WHERE x.example_id = e.example_id AND x.split = 'test')")),
+        ("m1 eval: runs without one row per test example", 0,
+         q("SELECT count(*) FROM (SELECT view, candidate, seed, count(*) AS n FROM marts.fact_m1_eval"
+           " GROUP BY ALL) WHERE n <> (SELECT count(*) FROM marts.fact_m1_example WHERE split = 'test')")),
     ]  # fmt: skip
     run_id = RUN["id"]
     now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -326,7 +415,8 @@ def git_sha() -> str:
 
 
 def connect(db: str):
-    if db != ":memory:":
+    # "md:<name>" is a MotherDuck (hosted DuckDB) database: same SQL, needs MOTHERDUCK_TOKEN.
+    if db != ":memory:" and not db.startswith("md:"):
         Path(db).parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(db)
     con.execute("CREATE SCHEMA IF NOT EXISTS meta")
@@ -345,7 +435,7 @@ def run(db: str, data_root: Path, only: str | None = None) -> int:
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
     RUN["id"] = run_id
     sha = git_sha()
-    shown = Path(db).resolve().relative_to(REPO) if Path(db).resolve().is_relative_to(REPO) else db
+    shown = db if db.startswith("md:") or not Path(db).resolve().is_relative_to(REPO) else Path(db).resolve().relative_to(REPO)
     log(f"run {run_id} git={sha} db={shown} stages={only or 'all'}")
     t_all = time.time()
     for name, fn in STAGES.items():
@@ -392,6 +482,14 @@ REPORT_QUERIES = {
                round(avg(context_words), 0) AS avg_context_words
         FROM marts.fact_m1_example GROUP BY 1
         ORDER BY CASE split WHEN 'train' THEN 1 WHEN 'val' THEN 2 ELSE 3 END""",
+    "Session activity by participant (product event log)": """
+        SELECT p.display_name, p.kind, count(*) AS events, count(DISTINCT f.session_id) AS sessions
+        FROM marts.fact_session_event f JOIN marts.dim_participant p USING (participant_key)
+        GROUP BY 1, 2 ORDER BY events DESC, 1""",
+    "M1 candidates on QMSum test, mean over seeds (from the warehouse)": """
+        SELECT view, candidate, count(DISTINCT seed) AS seeds, round(avg(rouge_1), 2) AS rouge_1,
+               round(avg(rouge_l), 2) AS rouge_l, round(100 * avg(coalesce(valid, 1)), 0) AS valid_pct
+        FROM marts.fact_m1_eval GROUP BY 1, 2 ORDER BY 1 DESC, rouge_l DESC""",
 }
 
 

@@ -106,7 +106,7 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 
 ## Current status (update on pull / after each feature)
 
-**Last updated:** 2026-12-04 (m1-b trained and evaluated on QMSum test; MAST judge pilot; PR #93)
+**Last updated:** 2026-12-05 (real-data benchmarks for M2/M3/M4 and M1 RAG candidates m1-e/m1-f; final deck 15 slides)
 
 - Session service on `main`: durable event log (SQLAlchemy; SQLite in CI, Postgres in Compose) and Redis or in-process fan-out (ADR-002). OpenAPI routes unchanged.
 - React 18 client, CRDT server, and presence on `main` (DAT-15, DAT-16, DAT-17 / PRs #12, #13, #14).
@@ -119,10 +119,27 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 - LangGraph runtime on `main` (DAT-18 / PRs #6, #31). M1 smoke dataset on `main` (DAT-53 / PR #22).
 - Workbook 2 on `main`: `docs/reports/T4.A6.docx` (the earlier `T4.A5.docx` name was a typo and is removed). Built by `docs/reports/build_t4a6.py`; counts from `docs/reports/t4a6_data_facts.py`.
 - Team Meeting 2 deck on `main`: `docs/presentation-wb2/presenter.html` (opens `audience.html`; 15 slides, press F for full screen, speaker script and Q&A per slide) and `docs/slides/T4-Workbook2.pptx` (same slides as images, notes included). Who does what in the demo: `docs/demo/TEAM_MEETING_2_CHECKLIST.md`.
-- Source-to-warehouse pipeline demo on `main`: `infra/warehouse/pipeline.py` (DuckDB, 19 quality checks, run history; PR #33). Why no AWS or Airflow yet: `docs/reports/T4-TA-aws-airflow-justification.md`.
+- Source-to-warehouse pipeline: `infra/warehouse/pipeline.py` (DuckDB, run history; PR #33). Final demo: 4 sources (QMSum, MAST, session events exported by `scripts/export_session_events.py`, M1 per-example scores), 24 quality gates, Data pipeline tab (`#pipeline`) that runs it live. Warehouse kept, cloud deferred to 298B: `docs/reports/T4-TA-aws-airflow-justification.md`.
+- Final-demo deck: `docs/presentation-final/` (animated HTML, presenter view) and `docs/slides/T4-Final-Demo.pptx`; 15 slides, including real datasets, right vs wrong flow, M3 conflicts, M4 routing and attribution, scoreboard, speakers assigned by ownership (change in `slides.js`).
+- **Real-data benchmarks** (`benchmarks/`, README has the table and commands; data gitignored, SHA-256 pinned). Professor feedback: no synthetic data for accuracy. Results on held-out test splits:
+  - M2 addressee, Ubuntu IRC (human reply links): ranker 85.6% vs previous speaker 43.7% and name mention 81.2%.
+  - M3 conflicts, MergeBERT (developer-committed resolutions, 26,895 test): 70.5% accuracy, macro-F1 0.695 (target 0.70) vs last-writer-wins 19.2%; safe mode at 0.7 cuts silent wrong merges from 80.8% to 6.2%.
+  - M4 routing, RouterBench (11 LLMs): 77.8% at 46% of GPT-4 cost vs GPT-4 84.3%; oracle 96.2% at 6%.
+  - M4 attribution, Who&When (184 human-labelled failed runs): GPT-4.1 judge 65.2% vs most active 39.1% (judge sees the correct answer, so not the paper's setting).
+  - MAST full-file labels are from an LLM judge; use MAST as taxonomy and pipeline test, not ground truth.
+- **M1 RAG candidates** (ADR-006): m1-e = m1-b retrieval + Phi-4-mini zero-shot; m1-f = same retrieval + GPT-4.1. m1-f generated; m1-e generating on the lab GPU after m1-d, then both are scored with `python -m eval.qmsum_aux_eval --generator m1-e|m1-f --seeds 0`.
 - CI now runs agent-runtime and warehouse tests; lock refreshed; checkpoint utility accepts remote URIs (PR #32).
 - **m1-b (ModernBERT selector) trained, 3 seeds, and evaluated on the QMSum test split (PR #93, `docs/reports/M1_first_model_results.md`).** 281 queries: ROUGE-1 25.90 / ROUGE-2 9.25 / ROUGE-L 17.24 vs BM25 24.66 / 8.26 / 16.88; ROUGE-1 and ROUGE-2 gains significant (paired bootstrap), ROUGE-L and BERTScore ties; 100% contract-valid; p95 863 ms vs 11 ms. Auxiliary evidence only, not the ADR-005 selection.
 - MAST judge pilot (PR #93, `models/baseline_mast/results/pilot-2026-12-04/`): substitute judge, 44/44 parsed, accuracy 0.70 / kappa 0.23 on 40 released-label traces; over-flags. Not an o1 reproduction.
+- **End-to-end demo (PR #97, `docs/demo/DEMO_GUIDE.md`).**
+  - `scripts/demo.sh` starts the stack. The serving M1 adapter runs m1-a and m1-b live, and session join returns the model catch-up.
+  - The client opens on the team workspace, a GitHub-style network graph: the team story (`client/src/data/team-story.json`, 5 people, 5 agents, 4 active + 2 inactive/closed session branches) replays; the same history is the scripted branch `demo/team-day` on GitHub (`scripts/make_demo_branch.py`, demo-labelled authors); Pramod joins late and gets a live cited catch-up from m1-b, then picks up a task. Other tabs: live session (same story, seeded in the session service), results scoreboard, explorer over the 281 held-out queries, playground.
+  - The launcher runs the session service on a SQLite file: the in-memory default shares one connection across threads and crashed when the client's stream and event fetch hit it together on join.
+  - `scripts/demo_cli.py` is the terminal fallback. Slide screenshots are in `docs/demo/screenshots/`.
+  - Model 1 deck with script and Q&A: `docs/slides/T4-Model1-Demo.pptx` (source `docs/presentation-m1/`, rebuild with `build.py`).
+- **m1-c and m1-d (QLoRA) trained on 3 seeds** at max_seq_len 1024. 4096 spilled VRAM and ran about 5 min per step.
+  - m1-c, mean of 3 seeds, QMSum test, strict contract view: ROUGE-L 19.20 vs BM25 16.39 (+2.81, CI [1.34, 4.30]). All three ROUGE CIs exclude 0. 76% of outputs valid, and some citations do not support their claims (see the report).
+  - m1-d seed 13 on QMSum test (strict view): ROUGE-L 17.09 vs BM25 16.39 (+0.70, CI [−0.91, +2.36]), 69% valid, p95 about 22.6 s. On its valid outputs it is close to m1-c, but it fails the contract more often, so m1-c is the generator carried forward. Seeds 29/47 are still generating on the lab GPU. Generated outputs are cached in `eval/results/qmsum_aux/predictions/`, and the scoring runs on any machine.
 - **No M1 winner exists.** Older status below: M1-A is a parameter-free BM25 control, now on `main`; its 3/3 smoke run is a pipeline diagnostic, not an evaluation result. Candidate code for m1-b, m1-c, and m1-d remains on branch `m1-candidate-train-infer` with no PR. On the lab GPU, m1-b (ModernBERT) passed a 40-step feasibility smoke; m1-c (Phi-4-mini) stopped after 2 of 15 steps at about 5 min per step and still needs diagnosis; m1-d (Qwen3.5-4B) has not run.
 - Shared M1 evaluation harness on `main` (DAT-61 / PR #25, merge `fe188b9`, per-seed gates; follow-ups in PR #41: latency timed over every evaluated example, candidate exceptions counted as invalid outputs). No reportable candidate run yet; M1-A has run through it on the smoke split only.
 - M1-A BM25 extractive CPU baseline on `main` (DAT-58 / PR #26). Its rules were fitted only to the synthetic smoke train/dev fixtures; the smoke-holdout harness run verifies schema and integration, not generalization. It cannot be promoted or compared until the frozen, annotated product-session split and real evaluator are available.
@@ -131,9 +148,9 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 **Known open PR:** #15 DAT-56 `LearningEvent` self-improvement foundation (changes requested). PR #26 is merged.
 
 **Pick up here next time (in order):**
-1. Review and merge PR #93 (m1-b training + QMSum eval + MAST judge adapter). Paste `docs/reports/M1_first_model_results.md` into final report section 4.5 (DAT-106; due 7 Dec).
+1. Review and merge PR #93 (m1-b training, QMSum eval, MAST judge adapter), then PR #97 (demo, retargeted to main). Paste `docs/reports/M1_first_model_results.md` into final report section 4.5 (DAT-106; due 7 Dec). For the presentation, run `scripts/demo.sh` (see `docs/demo/DEMO_GUIDE.md`).
 2. Record and annotate product sessions; freeze `data/splits/m1_session_v1/`. ADR-005 blocks choosing an M1 winner until then.
-3. Train m1-c and m1-d (QLoRA; try max_seq_len 512-1024 since 4,096 spilled VRAM for m1-b) and add them to the QMSum table; this also closes DAT-57.
+3. Finish the m1-c seeds 29/47 and m1-d evaluations (DAT-115), then rescore on any machine with `python -m eval.qmsum_aux_eval --generator m1-c|m1-d` from the cached predictions.
 4. Full MAST judge run over 1,638 records (pipeline works; about 83k prompt tokens per trace), then per-code error analysis (DAT-38, DAT-39).
 5. Resolve and complete PR #15 for the human-governed learning-memory path, and turn on branch protection for `main` (DAT-10).
 
@@ -149,6 +166,7 @@ When you finish a feature, add one bullet here under your name and bump **Last u
 - Workbook 2, the Team Meeting 2 deck, the warehouse pipeline demo, and the CI, lock and remote-checkpoint changes (PRs #32, #33, #35).
 - m1-b ModernBERT selector: negative sampling, max_seq_len 512, 3-seed training (DAT-81), QMSum test evaluation with paired bootstrap (DAT-105, `eval/qmsum_aux_eval.py`), report section 4.5 draft (PR #93).
 - MAST judge adapter, human-consensus loader, `score_run.py`, and the 44-trace pilot (PR #93).
+- m1-c/m1-d 3-seed QLoRA training, batched generator eval with output cache, and the end-to-end demo: real serving adapter, catch-up on join, four-tab client, launcher and scripts (PR #97).
 - Next: see "Pick up here next time" above.
 
 ### Naman

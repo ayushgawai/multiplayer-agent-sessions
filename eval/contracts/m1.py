@@ -161,7 +161,7 @@ class M1Output(_StrictModel):
 
     schema_version: Literal["m1-output-v1"] = M1_OUTPUT_VERSION
     example_id: str
-    candidate_id: Literal["m1-a", "m1-b", "m1-c", "m1-d"]
+    candidate_id: Literal["m1-a", "m1-b", "m1-c", "m1-d", "m1-e", "m1-f"]  # m1-e, m1-f: ADR-006
     completed: list[M1Claim] = Field(default_factory=list)
     in_progress: list[M1Claim] = Field(default_factory=list)
     blocked: list[M1Claim] = Field(default_factory=list)

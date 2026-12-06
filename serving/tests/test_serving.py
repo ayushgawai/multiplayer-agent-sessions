@@ -15,11 +15,11 @@ def test_healthz() -> None:
     assert resp.json()["ok"] is True
 
 
-def test_m1_predict_stub() -> None:
+def test_m1_predict_context_spans() -> None:
     resp = client.post(
         "/v1/models/m1/predict",
         json={
-            "inputs": {"query": "what is blocked?", "context_spans": ["a", "b"]},
+            "inputs": {"query": "what is blocked?", "context_spans": ["Ana: the build is blocked on review", "Bo: docs are done"]},
             "params": {"seed": 13},
         },
     )

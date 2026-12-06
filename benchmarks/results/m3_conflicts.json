@@ -1,0 +1,187 @@
+{
+  "git_sha": "6d1db78",
+  "task": "M3 arbitration on real merge conflicts",
+  "dataset": {
+    "name": "MergeBERT (FSE 2022), developer-committed resolutions",
+    "source": "huggingface.co/datasets/t-shonverch/mergebert",
+    "n_total": 136793,
+    "n_train": 109898,
+    "n_test": 26895,
+    "split": "80/20 by merge scenario (metadata file), no scenario in both",
+    "label_distribution_test": {
+      "accept_a": 5345,
+      "accept_b": 5158,
+      "merge": 6867,
+      "escalate": 9525
+    },
+    "languages": [
+      "Java",
+      "JavaScript",
+      "CSharp",
+      "TypeScript"
+    ]
+  },
+  "systems": {
+    "last_writer_wins": {
+      "accuracy": 0.19178285926752184,
+      "macro_f1": 0.08046048731787976,
+      "per_class_f1": {
+        "accept_a": 0.0,
+        "accept_b": 0.322,
+        "merge": 0.0,
+        "escalate": 0.0
+      },
+      "harmful_auto_resolution_rate": 0.8082171407324782,
+      "escalation_rate": 0.0
+    },
+    "majority_class": {
+      "accuracy": 0.35415504740658116,
+      "macro_f1": 0.13076606260296542,
+      "per_class_f1": {
+        "accept_a": 0.0,
+        "accept_b": 0.0,
+        "merge": 0.0,
+        "escalate": 0.523
+      },
+      "harmful_auto_resolution_rate": 0.0,
+      "escalation_rate": 1.0
+    },
+    "m3_gbdt": {
+      "accuracy": 0.7053727458635434,
+      "macro_f1": 0.6948332118996955,
+      "per_class_f1": {
+        "accept_a": 0.641,
+        "accept_b": 0.63,
+        "merge": 0.821,
+        "escalate": 0.687
+      },
+      "harmful_auto_resolution_rate": 0.17170477783974716,
+      "escalation_rate": 0.3724484104852203
+    },
+    "m3_gbdt_safe@0.7": {
+      "accuracy": 0.6389663506227924,
+      "macro_f1": 0.6083493344319499,
+      "per_class_f1": {
+        "accept_a": 0.549,
+        "accept_b": 0.474,
+        "merge": 0.751,
+        "escalate": 0.659
+      },
+      "harmful_auto_resolution_rate": 0.06194459936791225,
+      "escalation_rate": 0.6204498977505113
+    }
+  },
+  "confusion_m3_gbdt": {
+    "labels": [
+      "accept_a",
+      "accept_b",
+      "merge",
+      "escalate"
+    ],
+    "matrix": [
+      [
+        3100,
+        677,
+        254,
+        1314
+      ],
+      [
+        472,
+        3074,
+        271,
+        1341
+      ],
+      [
+        76,
+        54,
+        6086,
+        651
+      ],
+      [
+        680,
+        794,
+        1340,
+        6711
+      ]
+    ]
+  },
+  "safe_mode_thresholds": {
+    "0.5": {
+      "accuracy": 0.6986428704220116,
+      "macro_f1": 0.682436838435739,
+      "per_class_f1": {
+        "accept_a": 0.633,
+        "accept_b": 0.589,
+        "merge": 0.817,
+        "escalate": 0.691
+      },
+      "harmful_auto_resolution_rate": 0.1267150027886224,
+      "escalation_rate": 0.45402491169362336,
+      "auto_resolved_share": 0.5459750883063766,
+      "auto_resolved_accuracy": 0.7679106510487606
+    },
+    "0.6": {
+      "accuracy": 0.6760736196319018,
+      "macro_f1": 0.6553975240133567,
+      "per_class_f1": {
+        "accept_a": 0.601,
+        "accept_b": 0.547,
+        "merge": 0.796,
+        "escalate": 0.678
+      },
+      "harmful_auto_resolution_rate": 0.09354898680052054,
+      "escalation_rate": 0.5302844394868935,
+      "auto_resolved_share": 0.46971556051310653,
+      "auto_resolved_accuracy": 0.8008390722710361
+    },
+    "0.7": {
+      "accuracy": 0.6389663506227924,
+      "macro_f1": 0.6083493344319499,
+      "per_class_f1": {
+        "accept_a": 0.549,
+        "accept_b": 0.474,
+        "merge": 0.751,
+        "escalate": 0.659
+      },
+      "harmful_auto_resolution_rate": 0.06194459936791225,
+      "escalation_rate": 0.6204498977505113,
+      "auto_resolved_share": 0.37955010224948876,
+      "auto_resolved_accuracy": 0.836794670846395
+    },
+    "0.8": {
+      "accuracy": 0.5687302472578546,
+      "macro_f1": 0.5131277442982177,
+      "per_class_f1": {
+        "accept_a": 0.445,
+        "accept_b": 0.339,
+        "merge": 0.649,
+        "escalate": 0.62
+      },
+      "harmful_auto_resolution_rate": 0.03695854248001487,
+      "escalation_rate": 0.7302100762223461,
+      "auto_resolved_share": 0.2697899237776538,
+      "auto_resolved_accuracy": 0.8630099228224918
+    },
+    "0.9": {
+      "accuracy": 0.43234802007808143,
+      "macro_f1": 0.2945554685451942,
+      "per_class_f1": {
+        "accept_a": 0.17,
+        "accept_b": 0.15,
+        "merge": 0.303,
+        "escalate": 0.555
+      },
+      "harmful_auto_resolution_rate": 0.00583751626696412,
+      "escalation_rate": 0.9137757947573899,
+      "auto_resolved_share": 0.08622420524261015,
+      "auto_resolved_accuracy": 0.9322984044846917
+    }
+  },
+  "accuracy_gain_vs_lww": {
+    "diff": 0.5135898865960216,
+    "ci95": [
+      0.5058561070831009,
+      0.5213608477412158
+    ]
+  }
+}

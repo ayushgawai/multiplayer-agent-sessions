@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISA pipeline walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,650&family=Sora:wght@400;560;650&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #14202b;
+    --muted: #3d4d5c;
+    --paper: #f3f6f4;
+    --card: #ffffff;
+    --line: #c9d5cf;
+    --green: #0f6e56;
+    --amber: #b8611a;
+    --blue: #1d4e89;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Sora, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  a { color: var(--blue); }
+  header {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 32px;
+    padding: 48px 7vw 28px;
+    align-items: end;
+  }
+  h1 {
+    font-family: Newsreader, serif;
+    font-weight: 650;
+    font-size: clamp(40px, 5vw, 68px);
+    line-height: 0.95;
+    margin: 0 0 12px;
+    letter-spacing: -0.03em;
+  }
+  .lede { max-width: 38rem; color: var(--muted); margin: 0; }
+  .cmds {
+    background: #14202b;
+    color: #e7f2ec;
+    border-radius: 18px;
+    padding: 18px 20px;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .cmds span { color: #8fd0b4; }
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+    padding: 12px 7vw;
+    background: rgba(243, 246, 244, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav a {
+    text-decoration: none;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    background: white;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  main { padding: 12px 7vw 80px; display: grid; gap: 22px; }
+  section {
+    scroll-margin-top: 120px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 26px 28px 22px;
+  }
+  h2 {
+    font-family: Newsreader, serif;
+    font-size: 34px;
+    margin: 0 0 6px;
+    letter-spacing: -0.02em;
+  }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  p { margin: 8px 0; }
+  .say {
+    border-left: 4px solid var(--green);
+    padding: 4px 0 4px 14px;
+    color: var(--ink);
+  }
+  code, .path {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 0.92em;
+    background: #eef3f0;
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 650; font-size: 12px; color: var(--muted); }
+  .bars { display: grid; gap: 7px; margin-top: 12px; }
+  .bar { display: grid; grid-template-columns: 1fr 48px; gap: 4px 8px; align-items: center; font-size: 13px; }
+  .bar .name { grid-column: 1 / -1; }
+  .track { height: 10px; background: #e4eee9; border-radius: 99px; }
+  .fill { height: 10px; border-radius: 99px; background: var(--green); }
+  .fill.b { background: var(--blue); }
+  .fill.a { background: var(--amber); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .warn { background: #fff6ee; border-radius: 12px; padding: 10px 12px; }
+  @media (max-width: 800px) {
+    header, .grid2 { grid-template-columns: 1fr; }
+    .bar { grid-template-columns: 1fr 40px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Show the pipeline, then the files.</h1>
+    <p class="lede">ISA demo for Team Meeting 1. Four stages she asked for: extraction, cleaning, exploratory analysis. Run the two commands, then open the path she asks about. MAST is the published baseline, not Model 1.</p>
+  </div>
+  <div class="cmds">
+    <div><span>$</span> source .venv/bin/activate</div>
+    <div><span>$</span> python data/scripts/download_mast.py</div>
+    <div><span>$</span> python data/scripts/eda_mast.py</div>
+    <div>Success line: QUALITY GATE: all checks passed</div>
+  </div>
+</header>
+<nav>
+  <a href="#extract">Extract</a>
+  <a href="#clean">Clean</a>
+  <a href="#prep">Preprocess</a>
+  <a href="#eda">EDA</a>
+  <a href="#files">Files</a>
+  <a href="isa-script.html">Script</a>
+</nav>
+<main>
+  <section id="extract">
+    <h2>1. Extraction</h2>
+    <p class="say">We do not copy the dataset by hand. One script pins the Hugging Face commit and the taxonomy commit, checks SHA-256, and stops if the count is not 1,642.</p>
+    <p>Script: <a href="../../data/scripts/download_mast.py"><code>data/scripts/download_mast.py</code></a> (DAT-28, Naman). Entry point <code>main</code>.</p>
+    <table>
+      <tr><th>Function</th><th>What it does</th></tr>
+      <tr><td><code>download_hf_release</code></td><td>Pulls three files from <code>mcemri/MAD</code> at commit <code>95118ac951421753cf1deb87ddea3b01e693c41b</code> into <code>data/mast/hf/</code>. Uses <code>huggingface_hub.hf_hub_download</code>. Skips a file that is already there unless <code>--force</code>.</td></tr>
+      <tr><td><code>verify_checksum</code></td><td>Compares the file to <code>EXPECTED_HF_CHECKSUMS</code>. Raises <code>ChecksumMismatchError</code> on a mismatch.</td></tr>
+      <tr><td><code>download_github_taxonomy</code></td><td>Pulls <code>definitions.txt</code> and <code>examples.txt</code> from GitHub commit <code>a70542e541b2104ef8fcd785778179e173fb8d70</code> into <code>data/mast/taxonomy/</code>.</td></tr>
+      <tr><td><code>verify_taxonomy_checksum</code></td><td>Same idea for the two taxonomy files.</td></tr>
+      <tr><td><code>inspect_dataset</code></td><td>Loads the JSON and calls <code>verify_record_count</code>. Full file must be 1,642. Human file must be 19.</td></tr>
+      <tr><td><code>write_stats_md</code></td><td>Rewrites <a href="../../data/mast/STATS.md"><code>data/mast/STATS.md</code></a>. Do not hand-edit that file.</td></tr>
+    </table>
+    <h3>What landed on disk</h3>
+    <table>
+      <tr><th>File</th><th>Records or size</th><th>SHA-256 prefix</th></tr>
+      <tr><td><code>data/mast/hf/MAD_full_dataset.json</code></td><td>1,642 traces, about 190 MB</td><td><code>d636ac63</code></td></tr>
+      <tr><td><code>data/mast/hf/MAD_human_labelled_dataset.json</code></td><td>19 rows, agreement sample</td><td><code>30a0c407</code></td></tr>
+      <tr><td><code>data/mast/hf/README.md</code></td><td>dataset card</td><td><code>1fd05040</code></td></tr>
+      <tr><td><code>data/mast/taxonomy/definitions.txt</code></td><td>14 mode definitions</td><td><code>bfefa4f2</code></td></tr>
+      <tr><td><code>data/mast/taxonomy/examples.txt</code></td><td>examples, no example for mode 2.2</td><td><code>3cf84f02</code></td></tr>
+    </table>
+    <p>Licence CC-BY-4.0. The JSON is gitignored. The checksums in <code>STATS.md</code> are what we commit.</p>
+    <div class="warn">
+      <strong>Say this if she asks whether the labels are human.</strong>
+      The 1,642 labels in <code>mast_annotation</code> were produced by an LLM judge. The 19-row file is the inter-annotator sample. Rounds 1 to 3 of that file use older taxonomies. Only 4 rows use the current 14 codes. Do not pool them. Source: <a href="../../data/mast/DATA_DICTIONARY.md"><code>data/mast/DATA_DICTIONARY.md</code></a>.
+    </div>
+  </section>
+
+  <section id="clean">
+    <h2>2. Cleaning</h2>
+    <p class="say">Cleaning does not throw away paper rows. On the file we have, zero rows are dropped. Fifty-six null label cells become 0, meaning no failure marked.</p>
+    <p>Function: <code>stage2_clean</code> in <a href="../../data/scripts/eda_mast.py"><code>data/scripts/eda_mast.py</code></a>. It walks every object from <code>stage1_extract</code>.</p>
+    <table>
+      <tr><th>Rule</th><th>Code</th><th>On our file</th></tr>
+      <tr><td>Drop the row if it is not an object, if <code>trace_id</code> is missing, if <code>mast_annotation</code> is not an object, or if <code>trace.trajectory</code> is empty</td><td>counters <code>not_object</code>, <code>missing_trace_id</code>, <code>bad_annotation</code>, <code>empty_trajectory</code></td><td>0 dropped</td></tr>
+      <tr><td>Strip <code>mas_name</code>, <code>llm_name</code>, <code>benchmark_name</code>. Missing name becomes <code>unknown</code></td><td><code>str(...).strip()</code></td><td>no unknowns in the release</td></tr>
+      <tr><td>Each of the 14 codes must be 0, 1, true, false, missing, or null. Anything else drops the row as <code>non_binary_label</code></td><td>loop over <code>EXPECTED_CODES</code></td><td>0 non-binary cells</td></tr>
+      <tr><td>Null or missing code becomes 0</td><td><code>null_cells</code></td><td>56 cells</td></tr>
+      <tr><td>Stable id is <code>row_id</code>, the source index. <code>trace_id</code> repeats</td><td><code>row_id: idx</code></td><td>206 distinct <code>trace_id</code> values. Composite key is 1,552 of 1,642</td></tr>
+    </table>
+    <p>This null-to-zero rule is only in the EDA script. The judge parser in <code>models/baseline_mast/parse_judge.py</code> keeps missing codes as null. If she asks, those are two different steps.</p>
+  </section>
+
+  <section id="prep">
+    <h2>3. Preprocessing</h2>
+    <p class="say">We flatten the annotation object into columns a table can hold, and we roll the 14 codes into the paper's three families. No new labels are invented.</p>
+    <p>Function: <code>stage3_preprocess</code>. It writes <code>data/mast/processed/mast_clean_summary.csv</code> (gitignored). Header plus 1,642 rows.</p>
+    <div class="grid2">
+      <table>
+        <tr><th>New column</th><th>How</th></tr>
+        <tr><td><code>fail_1_1</code> through <code>fail_3_3</code></td><td>Code <code>1.1</code> becomes column <code>fail_1_1</code></td></tr>
+        <tr><td><code>n_failures</code></td><td>Sum of the 14 binaries. Computed in <code>stage2_clean</code></td></tr>
+        <tr><td><code>failure_codes</code></td><td>Active codes joined with <code>|</code></td></tr>
+        <tr><td><code>cat_specification</code></td><td>Count of positives in 1.x</td></tr>
+        <tr><td><code>cat_misalignment</code></td><td>Count of positives in 2.x</td></tr>
+        <tr><td><code>cat_verification</code></td><td>Count of positives in 3.x</td></tr>
+        <tr><td><code>trace_chars</code></td><td>Character length of <code>trace.trajectory</code></td></tr>
+      </table>
+      <div>
+        <h3>Kept as-is</h3>
+        <p><code>row_id</code>, <code>trace_id</code>, <code>mas_name</code>, <code>llm_name</code>, <code>benchmark_name</code>.</p>
+        <h3>Not in this demo</h3>
+        <p>No train, validation, or test split of MAST. MAST is the judge corpus, not M1 training data. QMSum is not downloaded yet (DAT-11). No augmentation. Session-level splits come later, by <code>session_id</code>, and synthetic rows never enter a test split.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="eda">
+    <h2>4. Quality gate and EDA</h2>
+    <p class="say">The gate has to pass before anyone freezes a manifest. The picture is the finding: most traces fail, and a few modes dominate.</p>
+    <p>Function: <code>stage4_quality</code>. Helper <code>check</code> prints PASS or FAIL. <code>main</code> calls the four stages in order and exits 1 if any check fails.</p>
+    <table>
+      <tr><th>Check</th><th>Pass when</th></tr>
+      <tr><td>Record count vs paper</td><td>cleaned rows equals 1,642</td></tr>
+      <tr><td>Unique <code>row_id</code></td><td>1,642 unique ids</td></tr>
+      <tr><td>Schema completeness</td><td>identity fields and 14 <code>fail_*</code> columns</td></tr>
+      <tr><td>Label domain</td><td>every label cell is 0 or 1</td></tr>
+      <tr><td>Taxonomy file present</td><td><code>definitions.txt</code> is non-empty</td></tr>
+      <tr><td>Human-labelled IAA set</td><td>19 rows</td></tr>
+    </table>
+    <p>Informational, not a failure: composite key <code>(mas_name, benchmark_name, llm_name, trace_id)</code> is 1,552 unique out of 1,642. That is why the key is <code>row_id</code>.</p>
+    <h3>Findings on the pinned file</h3>
+    <p>1,237 of 1,642 traces (75.3%) have at least one failure. Trace length in characters: min 1,262, median 9,746, max 2,004,123. Seven frameworks, five LLM names, eight benchmarks.</p>
+    <div class="grid2">
+      <div>
+        <h3>Positive labels by mode</h3>
+        <div class="bars" id="modes"></div>
+      </div>
+      <div>
+        <h3>Traces by framework</h3>
+        <div class="bars" id="frames"></div>
+      </div>
+    </div>
+    <p>Names are from <code>data/mast/TAXONOMY.md</code>, which follows <code>definitions.txt</code>. The judge prompt template swaps the display names of 3.2 and 3.3. The dataset key <code>3.3</code> still means "No or Incorrect Verification" in the taxonomy file. Mention the swap only if she opens the prompt.</p>
+  </section>
+
+  <section id="files">
+    <h2>Open these if she asks</h2>
+    <table>
+      <tr><th>She asks</th><th>Open</th></tr>
+      <tr><td>Where is the download?</td><td><a href="../../data/scripts/download_mast.py"><code>data/scripts/download_mast.py</code></a></td></tr>
+      <tr><td>Where is cleaning and EDA?</td><td><a href="../../data/scripts/eda_mast.py"><code>data/scripts/eda_mast.py</code></a>, functions <code>stage2_clean</code>, <code>stage3_preprocess</code>, <code>stage4_quality</code></td></tr>
+      <tr><td>Prove the pin</td><td><a href="../../data/mast/STATS.md"><code>data/mast/STATS.md</code></a></td></tr>
+      <tr><td>What does a column mean?</td><td><a href="../../data/mast/DATA_DICTIONARY.md"><code>data/mast/DATA_DICTIONARY.md</code></a></td></tr>
+      <tr><td>What is code 1.3?</td><td><a href="../../data/mast/TAXONOMY.md"><code>data/mast/TAXONOMY.md</code></a></td></tr>
+      <tr><td>Is the manifest frozen?</td><td><a href="../../data/mast/eval_manifest.json"><code>data/mast/eval_manifest.json</code></a>, status <code>FROZEN</code>, checked by <code>data/scripts/verify_eval_manifest.py</code></td></tr>
+      <tr><td>One raw record</td><td><code>data/mast/hf/MAD_full_dataset.json</code> keys: <code>mas_name</code>, <code>llm_name</code>, <code>benchmark_name</code>, <code>trace_id</code>, <code>trace</code>, <code>mast_annotation</code></td></tr>
+      <tr><td>The flat table</td><td><code>data/mast/processed/mast_clean_summary.csv</code> after the EDA script</td></tr>
+      <tr><td>Longer spoken runbook</td><td><a href="../demo1-data-pipeline.md"><code>docs/demo1-data-pipeline.md</code></a></td></tr>
+    </table>
+  </section>
+</main>
+<script>
+  const modes = [
+    ["1.3 Step repetition", 664],
+    ["3.3 No or incorrect verification", 658],
+    ["2.6 Action-reasoning mismatch", 610],
+    ["3.2 Weak verification", 608],
+    ["1.1 Disobey task spec", 591],
+    ["1.5 Unaware of stopping", 436],
+    ["2.5 Ignored other agent", 370]
+  ];
+  const frames = [
+    ["AG2", 597],
+    ["MetaGPT", 430],
+    ["ChatDev", 330],
+    ["Magentic", 195],
+    ["OpenManus", 30],
+    ["AppWorld", 30],
+    ["HyperAgent", 30]
+  ];
+  function draw(id, rows, max, cls) {
+    const root = document.getElementById(id);
+    for (const [name, n] of rows) {
+      const row = document.createElement("div");
+      row.className = "bar";
+      row.innerHTML = `<div class="name">${name}</div><div class="track"><div class="fill ${cls}" style="width:${(100 * n / max).toFixed(1)}%"></div></div><div>${n}</div>`;
+      root.appendChild(row);
+    }
+  }
+  draw("modes", modes, 664, "");
+  draw("frames", frames, 597, "b");
+</script>
+</body>
+</html>

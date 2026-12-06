@@ -1,0 +1,135 @@
+{
+  "provenance": {
+    "git_sha": "eb4c008edc8bfbeee9e42f4259b4c7822fa71d96",
+    "git_tracked_changes": false,
+    "dataset": "data/splits/m1_v1/test.jsonl",
+    "dataset_manifest_sha256": "c7d2a2ed655ea2edc9eb576756f1b48bfcfd9a0f097b2700e215b09fc776787c",
+    "top_k": 3,
+    "bertscore": {
+      "model_type": "FacebookAI/roberta-large",
+      "contract_revision": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+      "num_layers": 17
+    },
+    "loaded_bertscore_snapshot": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+    "rouge": "ADR-004 m1_rouge_macro_v1",
+    "protocol": "qmsum_auxiliary (not the ADR-005 session_test selection run)"
+  },
+  "view": "contract (strict: invalid output scores as empty text)",
+  "split": "test",
+  "split_verified_against_manifest": {
+    "split_sha256": "64d89302edbcbbe047d06932fde53108b4cea5c4e7a0df7dd1355e96174f2a71",
+    "manifest_count": 281
+  },
+  "n_examples": 281,
+  "table": [
+    {
+      "candidate": "m1-a (BM25)",
+      "rouge_1": 24.258044483543674,
+      "rouge_2": 8.248265299614424,
+      "rouge_l": 16.389184940889432,
+      "bertscore_f1": 0.8273682384304305,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 9.330895566381514
+    },
+    {
+      "candidate": "m1-d seed 13",
+      "rouge_1": 23.620588661343085,
+      "rouge_2": 8.298077478530864,
+      "rouge_l": 17.09045000609567,
+      "bertscore_f1": 0.606953201132737,
+      "schema_valid_rate": 0.693950177935943,
+      "latency_p95_ms": 22552.125837479252
+    },
+    {
+      "candidate": "m1-d mean of 1 seeds",
+      "rouge_1": 23.620588661343085,
+      "rouge_2": 8.298077478530864,
+      "rouge_l": 17.09045000609567,
+      "bertscore_f1": 0.606953201132737,
+      "schema_valid_rate": 0.693950177935943,
+      "latency_p95_ms": 22552.125837479252
+    }
+  ],
+  "paired_bootstrap": {
+    "m1-d_minus_m1-a_rouge_1": {
+      "mean_diff": -0.6374558222005896,
+      "ci95_low": -2.745539072539634,
+      "ci95_high": 1.543654689771189,
+      "share_resamples_above_zero": 0.284
+    },
+    "m1-d_minus_m1-a_rouge_2": {
+      "mean_diff": 0.04981217891643939,
+      "ci95_low": -1.251960265108289,
+      "ci95_high": 1.3098722965610539,
+      "share_resamples_above_zero": 0.535
+    },
+    "m1-d_minus_m1-a_rouge_l": {
+      "mean_diff": 0.701265065206237,
+      "ci95_low": -0.9052983725744672,
+      "ci95_high": 2.359888110262798,
+      "share_resamples_above_zero": 0.799
+    },
+    "m1-d_minus_m1-a_bertscore_f1": {
+      "mean_diff": -0.22041503729769343,
+      "ci95_low": -0.26717119263584505,
+      "ci95_high": -0.17408620823320545,
+      "share_resamples_above_zero": 0.0
+    }
+  },
+  "runs": [
+    {
+      "candidate": "m1-a (BM25)",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 24.258044483543674,
+        "rouge_2": 8.248265299614424,
+        "rouge_l": 16.389184940889432,
+        "bertscore_f1": 0.8273682384304305,
+        "rouge_l_lenient": 16.389184940889432,
+        "schema_valid_rate": 1.0,
+        "first_errors": []
+      },
+      "latency_p50_ms": 0.6357500096783042,
+      "latency_p95_ms": 9.330895566381514,
+      "peak_vram_mb": null
+    },
+    {
+      "candidate": "m1-d seed 13",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 23.620588661343085,
+        "rouge_2": 8.298077478530864,
+        "rouge_l": 17.09045000609567,
+        "bertscore_f1": 0.606953201132737,
+        "rouge_l_lenient": 20.206332164848007,
+        "schema_valid_rate": 0.693950177935943,
+        "first_errors": [
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...n:0000\"]},{\"text\":\"Jan'}, input_type=dict]\n    For further information visit https:/",
+          "output contains duplicate claims: ['the team also decided that the admission fee would be the same for everyone.']",
+          "output contains duplicate claims: ['he thought that the system was not flexible enough and that there was a need for a more robust system.']",
+          "output contains duplicate claims: ['the speaker was reading from a subset of the transcripts, so some portions of the meeting were not covered.']",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete... the chip on the board'}, input_type=dict]\n    For further information visit https:/"
+        ]
+      },
+      "latency_p50_ms": 19396.740112511907,
+      "latency_p95_ms": 22552.125837479252,
+      "peak_vram_mb": null,
+      "checkpoint": "checkpoints/m1-d/seed-13",
+      "valid_subset": {
+        "n": 195,
+        "m1-d": {
+          "rouge_1": 34.03787391711491,
+          "rouge_2": 11.957742417780374,
+          "rouge_l": 24.627776675450683,
+          "bertscore_f1": 0.8746351257348672
+        },
+        "m1-a": {
+          "rouge_1": 25.434158103658554,
+          "rouge_2": 9.294381206692655,
+          "rouge_l": 17.672995684152525,
+          "bertscore_f1": 0.8311783347374354
+        }
+      }
+    }
+  ]
+}

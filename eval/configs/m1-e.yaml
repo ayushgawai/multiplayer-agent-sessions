@@ -1,0 +1,13 @@
+contract: eval/configs/m1-contract.yaml
+task: m1_catchup
+candidate_id: m1-e
+label: "RAG: m1-b retrieval + Phi-4-mini-instruct"
+mode: rag
+runner: benchmarks/m1_rag.py  # generation (resumable cache); scoring: eval/qmsum_aux_eval.py --generator m1-e --seeds 0
+retriever: {candidate: m1-b, seed: 13, scores: eval/results/demo/m1-b_seed13_test.jsonl, context_tokens: 1024}
+model:
+  repo: microsoft/Phi-4-mini-instruct
+  revision: "cfbefacb99257ffa30c83adab238a50856ac3083"
+decoding: {greedy: true, max_new_tokens: 768}
+seeds: [0]  # greedy decoding, one deterministic run
+adr: docs/decisions/ADR-006-m1-e-rag-candidate.md

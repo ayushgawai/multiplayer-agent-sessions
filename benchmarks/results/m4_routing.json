@@ -1,0 +1,106 @@
+{
+  "git_sha": "6d1db78",
+  "task": "M4 routing on real LLM outputs",
+  "dataset": {
+    "name": "RouterBench 0-shot (Hu et al., 2024)",
+    "source": "huggingface.co/datasets/withmartian/routerbench",
+    "n_total": 36497,
+    "n_train": 29097,
+    "n_test": 7400,
+    "split": "80/20 by prompt id",
+    "models": [
+      "WizardLM/WizardLM-13B-V1.2",
+      "claude-instant-v1",
+      "claude-v1",
+      "claude-v2",
+      "gpt-3.5-turbo-1106",
+      "gpt-4-1106-preview",
+      "meta/code-llama-instruct-34b-chat",
+      "meta/llama-2-70b-chat",
+      "mistralai/mistral-7b-chat",
+      "mistralai/mixtral-8x7b-chat",
+      "zero-one-ai/Yi-34B-Chat"
+    ],
+    "benchmarks": 86
+  },
+  "strongest_model": "gpt-4-1106-preview",
+  "cheapest_model": "mistralai/mistral-7b-chat",
+  "lambda_chosen_on_validation": 0.1,
+  "operating_rule": "cheapest lambda keeping >= 90% of the strongest model accuracy on validation",
+  "systems": {
+    "always_strongest": {
+      "accuracy": 0.8433783783783784,
+      "relative_cost": 0.9925736704258302
+    },
+    "always_cheapest": {
+      "accuracy": 0.3005405405405405,
+      "relative_cost": 0.013817260296516795
+    },
+    "random": {
+      "accuracy": 0.5482432432432433,
+      "relative_cost": 0.2570312568374164
+    },
+    "m4_router": {
+      "accuracy": 0.7775675675675676,
+      "relative_cost": 0.45978180645464783
+    },
+    "oracle_upper_bound": {
+      "accuracy": 0.9621621621621622,
+      "relative_cost": 0.0587157686224867
+    }
+  },
+  "router_curve_test": {
+    "0.0": {
+      "accuracy": 0.8191891891891891,
+      "relative_cost": 0.8417079041226374
+    },
+    "0.02": {
+      "accuracy": 0.8131081081081081,
+      "relative_cost": 0.7926220375198315
+    },
+    "0.05": {
+      "accuracy": 0.8002702702702703,
+      "relative_cost": 0.6814600239963343
+    },
+    "0.1": {
+      "accuracy": 0.7775675675675676,
+      "relative_cost": 0.45978180645464783
+    },
+    "0.2": {
+      "accuracy": 0.7374324324324324,
+      "relative_cost": 0.1756142206571752
+    },
+    "0.3": {
+      "accuracy": 0.7172972972972973,
+      "relative_cost": 0.09645660023971526
+    },
+    "0.5": {
+      "accuracy": 0.7071621621621622,
+      "relative_cost": 0.06580150713979831
+    },
+    "1.0": {
+      "accuracy": 0.7047297297297297,
+      "relative_cost": 0.06414509552836832
+    }
+  },
+  "router_minus_strongest_accuracy": {
+    "diff": -0.06581081081081075,
+    "ci95": [
+      -0.07405405405405406,
+      -0.057297297297297295
+    ]
+  },
+  "route_share": {
+    "WizardLM/WizardLM-13B-V1.2": 0.008513513513513513,
+    "claude-instant-v1": 0.095,
+    "claude-v1": 0.02702702702702703,
+    "claude-v2": 0.04635135135135135,
+    "gpt-3.5-turbo-1106": 0.18513513513513513,
+    "gpt-4-1106-preview": 0.3172972972972973,
+    "meta/code-llama-instruct-34b-chat": 0.0033783783783783786,
+    "meta/llama-2-70b-chat": 0.011621621621621621,
+    "mistralai/mistral-7b-chat": 0.004189189189189189,
+    "mistralai/mixtral-8x7b-chat": 0.08743243243243243,
+    "zero-one-ai/Yi-34B-Chat": 0.21405405405405406
+  }
+}

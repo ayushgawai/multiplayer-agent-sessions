@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISA script</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,650&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #14202b; --muted: #3d4d5c; --paper: #f4f1ea; --card: #fff; --line: #ddd4c4; --green: #0f6e56; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: Sora, sans-serif; font-size: 17px; line-height: 1.45; }
+  header { padding: 22px 22px 6px; }
+  h1 { font-family: Newsreader, serif; font-weight: 650; font-size: 36px; line-height: 1; margin: 0 0 8px; letter-spacing: -0.03em; }
+  header p { margin: 0; color: var(--muted); max-width: 46rem; }
+  nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 22px; background: rgba(244,241,234,.96); border-bottom: 1px solid var(--line); }
+  nav a { color: var(--ink); text-decoration: none; background: white; border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: 13px; }
+  nav a.ask { background: #e7f2ec; }
+  main { padding: 10px 22px 80px; display: grid; gap: 14px; max-width: 52rem; }
+  article { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 6px; scroll-margin-top: 64px; }
+  h2 { font-family: Newsreader, serif; font-size: 26px; margin: 0 0 12px; }
+  h3 { margin: 18px 0 8px; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .row { display: grid; grid-template-columns: 64px 1fr; gap: 8px; margin: 0 0 8px; align-items: start; }
+  .tag { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--green); padding-top: 8px; }
+  .open { font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; background: #14202b; color: #e7f2ec; border-radius: 10px; padding: 8px 10px; margin: 0; }
+  .say { margin: 0; font-size: 18.5px; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ISA data walk.</h1>
+  <p>This is the only page. Code stays in Cursor. Read the green labels in order. SAY is the sentence. The bottom section is only if she asks.</p>
+</header>
+<nav>
+  <a href="#s1">1 Terminal</a>
+  <a href="#s2">2 Download</a>
+  <a href="#s3">3 Receipt</a>
+  <a href="#s4">4 One row</a>
+  <a href="#s5">5 Script</a>
+  <a href="#s6">6 Clean</a>
+  <a href="#s7">7 Table</a>
+  <a href="#s8">8 Gate</a>
+  <a href="#s9">9 Findings</a>
+  <a href="#s10">10 Names</a>
+  <a href="#asks" class="ask">If she asks</a>
+</nav>
+<main>
+
+<article id="s1">
+  <h2>1. Start in the terminal</h2>
+  <div class="row"><div class="tag">OPEN</div><p class="open">Terminal, repo root. Do not run yet.</p></div>
+  <div class="row"><div class="tag">SHOW</div><p class="open">The two commands, typed but not entered:<br>source .venv/bin/activate<br>python data/scripts/download_mast.py<br>python data/scripts/eda_mast.py</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">I'll walk the data pipeline on the MAST dataset. MAST is a public set of multi-agent runs from Cemri and others, NeurIPS 2025. One row is one published run: which framework, which model, which task, the full log, and fourteen yes-or-no failure tags. The paper has 1,642 of those runs. Two commands. The first downloads that exact release. The second loads it, cleans the tags, writes a table, and prints what is in it.</p></div>
+</article>
+
+<article id="s2">
+  <h2>2. Where the download happens</h2>
+  <div class="row"><div class="tag">OPEN</div><p class="open">data/scripts/download_mast.py</p></div>
+  <div class="row"><div class="tag">SHOW</div><p class="open">Line 96 HF_REPO_ID = mcemri/MAD<br>Line 102 HF_REVISION, the long commit<br>Line 105 HF_FILENAMES, three files<br>Line 138 EXPECTED_TRACE_COUNT = 1642<br>Line 144 EXPECTED_HUMAN_LABELLED_COUNT = 19</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">This file is download_mast.py. At the top we pin the Hugging Face dataset mcemri/MAD, and we pin one commit, so a later upload on their repo cannot change what we have. EXPECTED_TRACE_COUNT is 1642, the count in the paper. There is also a smaller file of 19 rows, their annotator-agreement sample. The three files we pull are the full JSON, that 19-row JSON, and their README.</p></div>
+  <div class="row"><div class="tag">SHOW</div><p class="open">Line 384 def main<br>Then jump to line 203 def download_hf_release<br>Line 184 def verify_checksum<br>Line 248 def download_github_taxonomy<br>Line 299 def inspect_dataset<br>Line 329 def write_stats_md</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">main calls four things. download_hf_release saves those three files into data/mast/hf/. If they are already on disk it does not download again, but it still hashes them. verify_checksum compares that hash to the one we stored. If it does not match, the script stops. download_github_taxonomy pulls definitions.txt and examples.txt from the MAST GitHub repo, also at a pinned commit, into data/mast/taxonomy/. inspect_dataset counts the rows and stops if the count is not 1642 and 19. write_stats_md writes the receipt, STATS.md.</p></div>
+  <div class="row"><div class="tag">SHOW</div><p class="open">Run: python data/scripts/download_mast.py<br>Only if she wants to see it move. It is already downloaded.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">I already ran this, so I'll open the receipt instead of pulling 190 megabytes again.</p></div>
+</article>
+
+<article id="s3">
+  <h2>3. The receipt</h2>
+  <div class="row"><div class="tag">OPEN</div><p class="open">data/mast/STATS.md</p></div>
+  <div class="row"><div class="tag">SHOW</div><p class="open">The Hugging Face URL, the revision, the record count 1642, the human count 19, and the sha256 lines.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">STATS.md is written by the script, we do not type it by hand. It records the two links, the commits, and that the file we saved has 1,642 records and the agreement file has 19. The sha256 is the proof it is that release. Licence is CC-BY-4.0.</p></div>
+</article>
+
+<article id="s4">
+  <h2>4. What one row contains</h2>
+  <div class="row"><div class="tag">OPEN</div><p class="open">data/mast/DATA_DICTIONARY.md</p></div>
+  <div class="row"><div class="tag">SHOW</div><p class="open">The six field names near the top of the full-file section. Do not open MAD_full_dataset.json. It is one huge line.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">Every row in the big file has six fields. mas_name is the framework that ran the agents: AG2, MetaGPT, ChatDev, Magentic, OpenManus, AppWorld, or HyperAgent. llm_name is the model inside that run: GPT-4o, Claude, Qwen, CodeLlama, or GPT-4o-mini. benchmark_name is the task family: program writing, GSM, Olympiad, GAIA, MMLU, and two small ones. trace_id is the index of that run inside its source file. It goes from 0 up to 205, and the same number appears in more than one source file, so it is not a global id. trace is an object. The part we care about is trace.trajectory, the whole log as one string. A typical log is about 10,000 characters. The shortest is 1,262. A few are about two million characters. mast_annotation is fourteen keys, 1.1 through 3.3. Each value is 1 if their judge marked that failure, 0 if not. Those tags were produced by their LLM judge, not by us.</p></div>
+</article>
+
+<article id="s5">
+  <h2>5. The exploration script</h2>
+  <div class="row"><div class="tag">OPEN</div><p class="open">data/scripts/eda_mast.py</p></div>
+  <div class="row"><div class="tag">SHOW</div><p class="open">Top of the file: FULL, HUMAN, TAX_DEF, OUT_CSV<br>Line 29 EXPECTED_CODES, the 14 strings<br>Line 34 EXPECTED_N = 1642<br>The CATEGORY map just under that<br>Line 281 def main</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">eda_mast.py is the demo. main calls four functions in order. stage1_extract loads the files. stage2_clean turns the tags into clean numbers. stage3_preprocess writes the CSV. stage4_quality checks the table and prints the distributions. EXPECTED_CODES is the same fourteen codes. CATEGORY groups them by the first digit. Codes starting with 1 are specification issues, 2 is agents getting out of sync, 3 is checking the result or stopping.</p></div>
+  <div class="row"><div class="tag">SHOW</div><p class="open">Line 57 def stage1_extract</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">stage1_extract loads three things. The full JSON, the 19-row human file, and definitions.txt. It prints the path, the record count, and the first sixteen characters of the hash. If a file is missing it tells you to run the download script first. It does not change the data.</p></div>
+</article>
+
+<article id="s6">
+  <h2>6. Cleaning</h2>
+  <div class="row"><div class="tag">SHOW</div><p class="open">Same file. Line 77 def stage2_clean<br>Point at the loop, then line 105 where v is None, then line 118 row_id</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">stage2_clean walks every row. It drops a row only if the row is not an object, or trace_id is missing, or the annotation is missing, or the trajectory is empty, or a tag is something other than 0 or 1. On this release none of that happens, so zero rows are dropped. For each of the fourteen tags, if the cell is empty the function stores 0. That happens 56 times. Then it keeps the framework, the model, the benchmark, the length of the log, and n_failures, which is how many tags are on. row_id is the position of the row in the file. We add it because trace_id repeats across source files, and we need one number that points at exactly one row. All 1,642 rows stay in.</p></div>
+</article>
+
+<article id="s7">
+  <h2>7. The table</h2>
+  <div class="row"><div class="tag">SHOW</div><p class="open">Same file. Line 145 def stage3_preprocess<br>The dict that starts around line 155: failure_codes, the three cat_ columns, fail_1_1 and the rest<br>Line 171, where it writes the CSV</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">stage3_preprocess makes one flat table. Each failure code becomes its own column, so 1.1 becomes fail_1_1. failure_codes is the list of codes that are on, joined with a pipe. n_failures is the count of those. The three cat_ columns add the tags up inside each family. cat_specification is how many 1.x tags are on for that row, cat_misalignment is the 2.x tags, cat_verification is the 3.x tags. A row can have several, so these are not three exclusive buckets. It writes data/mast/processed/mast_clean_summary.csv. Header plus 1,642 rows. No new rows are invented, and this step does not make a train and test split.</p></div>
+  <div class="row"><div class="tag">OPEN</div><p class="open">data/mast/processed/mast_clean_summary.csv<br>Only the header and the first data row. If the file is not there, run the script first.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">This is that table. One row per trace. The fail_ columns are 0 or 1.</p></div>
+</article>
+
+<article id="s8">
+  <h2>8. The quality gate</h2>
+  <div class="row"><div class="tag">SHOW</div><p class="open">Same file. Line 185 def stage4_quality<br>The check() calls: record count, unique row_id, schema, label domain, taxonomy file, human file of 19<br>Then the print block that starts "Distribution summary"</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">stage4_quality checks six things and prints PASS or FAIL on each. The cleaned count is 1642, matching the paper. row_id is unique. The fourteen label columns are present. Every label is 0 or 1. definitions.txt is on disk and not empty. The human file has 19 rows. If any of those fail, the script exits. When they pass it prints QUALITY GATE: all checks passed.</p></div>
+  <div class="row"><div class="tag">OPEN</div><p class="open">Terminal. Run: python data/scripts/eda_mast.py<br>Let her see STAGE 1 through STAGE 4 and the last line.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">This is that run. Stage 1 prints the three paths and 1642. Stage 2 prints kept rows 1642, dropped 0, and null label cells set to 0, which is 56. Stage 3 prints the CSV path and 1642 rows. Stage 4 prints the six checks, then the counts I'm about to read.</p></div>
+</article>
+
+<article id="s9">
+  <h2>9. What the printout says</h2>
+  <div class="row"><div class="tag">SHOW</div><p class="open">Stay on the terminal output. Read the framework list, then the top failure modes, then the length line. If the terminal has scrolled away, it is the same numbers in data/mast/STATS.md and data/mast/DATA_DICTIONARY.md.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">Seven frameworks. AG2 has 597 traces, MetaGPT 430, ChatDev 330, Magentic 195. OpenManus, AppWorld, and HyperAgent have 30 each. Five model names: GPT-4o is 751, Claude 323, Qwen 200, CodeLlama 200, GPT-4o-mini 168. Eight benchmarks. Program writing is the bulk, ProgramDev-v2 is 400 and ProgramDev is 390. Then GSM 223, Olympiad 206, GAIA 195, MMLU 168, and Test-C and SWE-Bench-Lite at 30 each.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">Of the 1,642 traces, 1,237 have at least one failure tag. That is 75.3 percent. The tag we see most is 1.3, step repetition, 664 traces. Next is 3.3, no real check of the answer, 658. Then 2.6, the action does not match the reasoning, 610. Then 3.2, a weak check, 608, and 1.1, not following the task, 591. The rare one is 2.4, withholding information, only 24 traces.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">Trace length: minimum 1,262 characters, median 9,746, maximum 2,004,123. So the picture is that most of these published runs fail somewhere, and the common failures are repeating a step, not checking the answer, and doing something that does not match what the agent said.</p></div>
+</article>
+
+<article id="s10">
+  <h2>10. The names of the codes</h2>
+  <div class="row"><div class="tag">OPEN</div><p class="open">data/mast/TAXONOMY.md</p></div>
+  <div class="row"><div class="tag">SHOW</div><p class="open">The rows for 1.3, 2.6, and 3.3. Leave the file here in case she names another code.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">The short names are in TAXONOMY.md, copied from definitions.txt. 1.3 is step repetition. 2.6 is action-reasoning mismatch. 3.3 is no or incorrect verification. Family 1 is the agent not following the task or the role. Family 2 is the agents getting out of sync with each other. Family 3 is stopping too early or not checking the result. That is the pipeline: pinned download, clean tags, one table, and these counts.</p></div>
+</article>
+
+<article id="asks">
+  <h2>If she asks</h2>
+  <p class="say">Jump here, open the file it names, say the sentence, then go back.</p>
+
+  <h3>Is this your training set?</h3>
+  <div class="row"><div class="tag">SAY</div><p class="say">No. This corpus is the baseline we reproduce. Our first model, the catch-up summary, trains on QMSum, which is a different dataset and is not downloaded yet. The other three models train on our own session logs next semester.</p></div>
+
+  <h3>Why is trace_id not unique?</h3>
+  <div class="row"><div class="tag">SHOW</div><p class="open">DATA_DICTIONARY.md, the trace_id section. Then eda_mast.py line 118, the row_id comment.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">trace_id is the index inside one source run. There are 18 source runs and only 206 distinct ids, from 0 to 205. The pair that is unique in the raw file is trace.key plus trace_id. trace.key is the source-run name, like AG2_Olympiad_GPT4o. The script stores row_id, the file position, so the CSV has its own unique key. The combination of framework, benchmark, model, and trace_id is 1,552 unique out of 1,642, because a few combinations come from two source runs. Magentic on GAIA with GPT-4o is one of those: 30 rows in one key and 165 in another.</p></div>
+
+  <h3>Where are the 56 empty tags?</h3>
+  <div class="row"><div class="tag">SHOW</div><p class="open">DATA_DICTIONARY.md, the Nulls paragraph. Then eda_mast.py lines 105 to 107.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">They are four records, empty on all fourteen codes. Four times fourteen is 56. All four are ChatDev, ProgramDev-v2, CodeLlama, trace ids 4, 72, 73, and 81. Their logs are long, about 565 thousand to 837 thousand characters. The dictionary says those four are unannotated. The cleaning function stores 0 for an empty cell and keeps the row, so the count stays 1,642. Point at whichever file she is looking at.</p></div>
+
+  <h3>What are the fifteen combinations?</h3>
+  <div class="row"><div class="tag">SHOW</div><p class="open">DATA_DICTIONARY.md, the table "Observed combinations".</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">Not every framework used every model on every task. There are fifteen combinations. The big ones are AG2 with GPT-4o on Olympiad, 206 rows, AG2 with Claude on GSM, 193, Magentic with GPT-4o on GAIA, 195, and AG2 with GPT-4o-mini on MMLU, 168. MetaGPT and ChatDev are mostly program-writing tasks, split across GPT-4o, Claude, Qwen, and CodeLlama. The three frameworks with 30 rows are OpenManus on ProgramDev, AppWorld on Test-C, and HyperAgent on SWE-Bench-Lite. We did not rebalance that. We report the release as published.</p></div>
+
+  <h3>What is the 19-row file?</h3>
+  <div class="row"><div class="tag">OPEN</div><p class="open">DATA_DICTIONARY.md, the section MAD_human_labelled_dataset.json</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">That file is their inter-annotator study, three annotators. The schema is different. trace is a plain string there, and there is no llm_name. The rows come from four rounds. Rounds 1, 2, and 3 use older lists of failure modes, 18 or 17 codes, so a code number in those rounds is not the same code as in the big file. Only four rows, in the group spelled Generlazability, use the current fourteen codes. We do not join the two files on trace_id. Those ids are unrelated. The quality gate only checks that this file has 19 rows.</p></div>
+
+  <h3>Read me one definition</h3>
+  <div class="row"><div class="tag">OPEN</div><p class="open">data/mast/TAXONOMY.md and read the row she names. If she wants the long text, data/mast/taxonomy/definitions.txt</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">1.1 disobey the task. 1.2 disobey the role. 1.3 repeat a step. 1.4 lose the conversation history. 1.5 do not know when to stop. 2.1 reset the conversation. 2.2 fail to ask for clarification. 2.3 leave the task. 2.4 withhold information. 2.5 ignore the other agent. 2.6 the action does not match the reasoning. 3.1 stop too early. 3.2 a weak check. 3.3 no check, or a wrong check. examples.txt has a short example for each of these except 2.2.</p></div>
+
+  <h3>Can one trace have many failures?</h3>
+  <div class="row"><div class="tag">SHOW</div><p class="open">eda_mast.py, n_failures = sum of the fourteen values, around line 125. And failure_codes in stage3.</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">Yes. The fourteen tags are independent. n_failures adds them. That is why the mode counts add up to more than 1,642. 1,237 traces have a count of at least one. The rest are all zeros.</p></div>
+
+  <h3>What do the cat_ columns mean?</h3>
+  <div class="row"><div class="tag">SHOW</div><p class="open">eda_mast.py around line 153, cat_hits</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">They are counts of tags inside one family for that one trace, not a count of traces. If a trace has 1.1 and 1.3 on, cat_specification is 2. The maximum in a family is five for specification, six for misalignment, three for verification.</p></div>
+
+  <h3>Did you augment or split?</h3>
+  <div class="row"><div class="tag">SAY</div><p class="say">No. Cleaning changes types and fills an empty tag with 0. It does not add rows. There is no train, validation, or test split in this script. The frozen manifest, data/mast/eval_manifest.json, records the same download pins. It is not a split file.</p></div>
+
+  <h3>How do you know the file was not edited?</h3>
+  <div class="row"><div class="tag">SHOW</div><p class="open">download_mast.py line 184 verify_checksum, and the sha256 in STATS.md</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">The commit is pinned, and verify_checksum compares the file on disk to a hash we stored. The full file is 199,574,367 bytes. Its sha256 starts d636ac63. The human file starts 30a0c407. definitions.txt starts bfefa4f2. If any of those differ, the download script raises an error.</p></div>
+
+  <h3>What are the eighteen source runs?</h3>
+  <div class="row"><div class="tag">SHOW</div><p class="open">DATA_DICTIONARY.md, the trace.key table</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">trace.key is the name of the source run, and there are 18 of them. The largest is AG2_Olympiad_GPT4o, 206 rows, ids 0 through 205. AG2_GSM_Plus_Claude is 193. AG2_MMLU_GPT4o_Mini is 168. Magentic is split into Magentic_One_GPT4o, 165 rows, and MagenticOne_GAIA_GPT4o, 30 rows. The program-writing runs are mostly 100 rows each, plus a few 30-row runs. Inside one key, trace_id is 0 up to the count minus one, and it always equals trace.index.</p></div>
+
+  <h3>What does the script refuse to keep?</h3>
+  <div class="row"><div class="tag">SHOW</div><p class="open">eda_mast.py lines 86 to 113, the continue branches</p></div>
+  <div class="row"><div class="tag">SAY</div><p class="say">Five reasons: the row is not an object, trace_id is missing, the annotation is not an object, the trajectory is empty, or a tag is not 0 or 1. On this file every one of those counters is zero. The only change is the 56 empty cells stored as 0.</p></div>
+
+  <h3>Why keep the small frameworks?</h3>
+  <div class="row"><div class="tag">SAY</div><p class="say">Because they are in the paper's 1,642. OpenManus, AppWorld, and HyperAgent are 30 rows each. Dropping them would make our count not match the paper. The quality gate is there to catch that.</p></div>
+</article>
+
+</main>
+</body>
+</html>

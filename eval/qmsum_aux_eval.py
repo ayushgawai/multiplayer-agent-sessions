@@ -43,6 +43,7 @@ SPLIT_DIR = REPO_ROOT / "data" / "splits" / "m1_v1"
 TOP_K = 3
 SEEDS = (13, 29, 47)
 BOOTSTRAP_SAMPLES = 2000
+GEN_BATCH = 8  # generator rows per generate() call
 BERTSCORE = {
     "model_type": "FacebookAI/roberta-large",
     # Contract revision. bert-score 0.3.13 has no revision argument; the run records the
@@ -275,13 +276,29 @@ def evaluate_contract(
 
     import torch
 
-    torch.cuda.reset_peak_memory_stats()
+    cuda = torch.cuda.is_available()  # scoring from a full cache also runs on a CPU-only machine
+    if cuda:
+        torch.cuda.reset_peak_memory_stats()
     cached: dict[str, dict[str, Any]] = {}
     if cache is not None and cache.exists():
         for line in cache.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 record = json.loads(line)
                 cached[record["id"]] = record
+    batch = getattr(getattr(predictor, "__self__", None), "predict_batch", None)
+    if batch is not None and cache is not None:
+        # Generate the uncached rows in batches; latency is the batch time divided by its size.
+        pending = [r for r in rows if r["id"] not in cached]
+        for start in range(0, len(pending), GEN_BATCH):
+            chunk = pending[start : start + GEN_BATCH]
+            started = time.perf_counter()
+            outputs = batch([qmsum_row_to_m1_input(r) for r in chunk])
+            latency = (time.perf_counter() - started) * 1000 / len(chunk)
+            with cache.open("a", encoding="utf-8") as handle:
+                for r, output in zip(chunk, outputs, strict=True):
+                    record = {"id": r["id"], "output": output, "latency_ms": latency, "batch": len(chunk)}
+                    cached[r["id"]] = record
+                    handle.write(json.dumps(record) + "\n")
     strict, lenient, latencies, errors = [], [], [], []
     for row in rows:
         model_input = qmsum_row_to_m1_input(row)
@@ -320,10 +337,12 @@ def evaluate_contract(
             "per_example_rouge_2": [x["rouge_2"]["f1"] for x in rouge["per_sample"]],
             "per_example_rouge_l": [x["rouge_l"]["f1"] for x in rouge["per_sample"]],
             "per_example_bertscore_f1": bs_values,
+            "per_example_valid": [e is None for e in errors],
+            "per_example_rouge_1_lenient": [x["rouge_1"]["f1"] for x in compute_rouge_metrics(lenient, references)["per_sample"]],
         },
         "latency_p50_ms": quantiles[49],
         "latency_p95_ms": quantiles[94],
-        "peak_vram_mb": torch.cuda.max_memory_allocated() / 2**20,
+        "peak_vram_mb": torch.cuda.max_memory_allocated() / 2**20 if cuda else None,
     }
 
 
@@ -354,6 +373,16 @@ def generator_main(args: argparse.Namespace, rows: list[dict[str, Any]], split_c
         f"{args.generator}_minus_m1-a_{m}": paired_bootstrap(runs[0]["contract"][f"per_example_{m}"], seed_mean[m])
         for m in metrics
     }
+    # Same queries, valid generator outputs only: separates "is the text good" from "is it valid".
+    for run in gen:
+        ok = [i for i, v in enumerate(run["contract"]["per_example_valid"]) if v]
+        run["valid_subset"] = {
+            "n": len(ok),
+            **{
+                who: {m: statistics.fmean(r["contract"][f"per_example_{m}"][i] for i in ok) for m in metrics}
+                for who, r in ((args.generator, run), ("m1-a", runs[0]))
+            },
+        } if ok else None
     table = [
         {"candidate": r["candidate"], **{m: r["contract"][m] for m in metrics},
          "schema_valid_rate": r["contract"]["schema_valid_rate"], "latency_p95_ms": r["latency_p95_ms"]}
@@ -396,7 +425,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--seeds", default=",".join(map(str, SEEDS)))
     parser.add_argument("--max-examples", type=int, help="debug only; omit for the reported run")
     parser.add_argument("--skip-m1b", action="store_true")
-    parser.add_argument("--generator", choices=["m1-c", "m1-d"], help="contract-view run for a QLoRA generator")
+    parser.add_argument("--generator", choices=["m1-c", "m1-d", "m1-e", "m1-f"], help="contract-view run for a generator (m1-e/m1-f: generate first with benchmarks/m1_rag.py)")
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "eval" / "results" / "qmsum_aux")
     args = parser.parse_args(argv)
 

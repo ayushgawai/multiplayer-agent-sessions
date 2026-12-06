@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Presenter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Outfit:wght@420;580&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="show.css">
+</head>
+<body class="speaker">
+  <div class="shell">
+    <header class="bar">
+      <div><span id="count"></span> <span id="timer">00:00</span></div>
+      <button id="open-room" type="button">Open the room window</button>
+    </header>
+    <article id="said" class="said"></article>
+    <aside><div class="mini"><div class="mini-scale" id="mini"></div></div></aside>
+    <footer class="bottom"><div>Next: <span id="upcoming"></span></div><div>Arrow keys move both windows</div></footer>
+  </div>
+  <script src="show.js"></script>
+</body>
+</html>
