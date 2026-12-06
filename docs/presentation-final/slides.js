@@ -26,7 +26,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
   const d = (s) => `style="--d:${s}s"`;
 
   /* RAG results (eval/results/qmsum_aux/qmsum_test_m1-e|m1-f_summary.json); null = still running */
-  const NUM = { "m1-e": null, "m1-f": null };
+  const NUM = { "m1-e": { rl: 15.81, valid: 71, note: "zero-shot: tie with BM25" }, "m1-f": { rl: 22.32, valid: 98, note: "+5.93, CI [4.82, 6.99]" } };
   const RAG = [["m1-e", "m1-e RAG (Phi-4-mini)", "#0c8599"], ["m1-f", "m1-f RAG (GPT-4.1)", "#6b3fd4"]];
 
   /* routing: accuracy vs relative cost (benchmarks/results/m4_routing.json, test split) */
@@ -152,7 +152,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
       ${box(230, 40, 280, 125, "CRDT server", ["Yjs shared document"], ":1234", 0.15, "#fff", "#e2ded5", I("merge", 30))}
       ${box(230, 290, 280, 150, "Web client", ["React, Yjs, presence", "6 demo tabs"], ":5173", 0.25, "#fff", "#e2ded5", I("users", 30))}
       ${box(640, 250, 330, 225, "Session service", ["Append-only event log", "Join, hand-off, rollback", "WebSocket fan-out"], ":8000", 0.4, "#e9edff", B, I("db", 30))}
-      ${box(640, 555, 330, 140, "Agent runtime", ["LangGraph: plan, act, observe", "5 tools"], "", 0.55, "#fdf1de", A, I("bot", 30))}
+      ${box(640, 555, 330, 140, "Agent runtime", ["LangGraph: plan, act, observe", "tool registry"], "", 0.55, "#fdf1de", A, I("bot", 30))}
       ${box(1100, 40, 290, 175, "Model serving", ["M1 catch-up: m1-b live", "BM25 fallback", "M2 to M4: routes ready"], ":8001", 0.7, "#e9edff", B, I("spark", 30))}
       ${box(1100, 450, 290, 175, "Warehouse", ["DuckDB, star schema", "raw, staging, marts", "24 quality gates"], "", 0.85, "#e1f4ec", G, I("db", 30))}
       ${box(1480, 40, 200, 175, "Training", ["RTX 5080 Laptop", "16 GB GPU", "QLoRA, fine-tune"], "", 1.0, "#fff", "#e2ded5", I("gpu", 30))}
@@ -412,7 +412,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         "And, as you suggested, we added RAG. Our m1-b retriever finds the relevant passages anywhere in the meeting, and a language model writes from them: Phi-4-mini on our own GPU, and GPT-4.1 as an upper bound.",
         "RAG matters because m1-c, at its training length, only sees the beginning of a long meeting."],
       qa: [["Why QMSum and not your own sessions?", "QMSum is real meetings with human-written queries and summaries, the closest public task. Our product sessions are not annotated yet; the final selection runs on consented, annotated product sessions in 298B."],
-        ["Is RAG fine-tuned?", "No. m1-e uses the m1-c base model without fine-tuning, so the comparison isolates retrieval. Fine-tuning the RAG writer is the next step."],
+        ["Is RAG fine-tuned?", "No. m1-e uses the m1-c base model without fine-tuning and ties BM25 (15.81, CI on the difference [−2.14, 0.91]); m1-f with GPT-4.1 reaches 22.32. Retrieval works; the small writer needs fine-tuning, which is the next step."],
         ["Why not m1-d?", "Over 3 seeds it scores ROUGE-L 16.84, a tie with BM25 (+0.45, CI [−0.99, 1.89]), with 69% valid outputs and about 22 s p95. m1-c is better on every count."]]
     },
     /* model architecture ------------------------------------------------- */
@@ -445,7 +445,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         </div>
         <div class="strip blue a" ${d(2.4)} style="position:absolute;left:0;right:0;bottom:0">${I("shield", 28)}<span>281 held-out queries, strict scoring, paired bootstrap 95% CIs. m1-b serves live: every output is valid.</span></div>`,
       say: ["Here are the Model 1 results, on 281 meetings the models never saw during training. On the left is finding the right evidence: m1-b beats both BM25 and Lead-3, and the confidence interval on the gain stays above zero.",
-        "On the right is writing the summary: m1-c beats BM25 by 2.81 ROUGE-L points across three seeds. The two RAG rows show what happens when the writer can see the whole meeting.",
+        "On the right is writing the summary: m1-c beats BM25 by 2.81 ROUGE-L points across three seeds. RAG with GPT-4.1 is our best result: 22.32, nearly six points above BM25, with 98% valid outputs. RAG with Phi-4-mini, not yet fine-tuned, only ties BM25, which tells us exactly what to do next: fine-tune the RAG writer.",
         "Below is validity. Every m1-b output is valid and cites its sources, which is why m1-b is the model serving the live product.",
         "Manav will now explain how we decide what counts as right, and how our other three models perform."],
       qa: [["Are the m1-b ROUGE-L and BERTScore gains significant?", "No. Those two are ties with BM25; ROUGE-1 and ROUGE-2 are significant."],

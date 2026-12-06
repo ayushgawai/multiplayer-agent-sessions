@@ -1,0 +1,135 @@
+{
+  "provenance": {
+    "git_sha": "3297040da16460cd03afe9ff022a4129899a76fd",
+    "git_tracked_changes": true,
+    "dataset": "data/splits/m1_v1/test.jsonl",
+    "dataset_manifest_sha256": "c7d2a2ed655ea2edc9eb576756f1b48bfcfd9a0f097b2700e215b09fc776787c",
+    "top_k": 3,
+    "bertscore": {
+      "model_type": "FacebookAI/roberta-large",
+      "contract_revision": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+      "num_layers": 17
+    },
+    "loaded_bertscore_snapshot": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+    "rouge": "ADR-004 m1_rouge_macro_v1",
+    "protocol": "qmsum_auxiliary (not the ADR-005 session_test selection run)"
+  },
+  "view": "contract (strict: invalid output scores as empty text)",
+  "split": "test",
+  "split_verified_against_manifest": {
+    "split_sha256": "64d89302edbcbbe047d06932fde53108b4cea5c4e7a0df7dd1355e96174f2a71",
+    "manifest_count": 281
+  },
+  "n_examples": 281,
+  "table": [
+    {
+      "candidate": "m1-a (BM25)",
+      "rouge_1": 24.258044483543674,
+      "rouge_2": 8.248265299614424,
+      "rouge_l": 16.389184940889432,
+      "bertscore_f1": 0.8273681512506831,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 45.882770139724016
+    },
+    {
+      "candidate": "m1-e seed 0",
+      "rouge_1": 23.67330110943882,
+      "rouge_2": 8.134668536068293,
+      "rouge_l": 15.813729974239115,
+      "bertscore_f1": 0.6119998330747529,
+      "schema_valid_rate": 0.708185053380783,
+      "latency_p95_ms": 5289.630562532693
+    },
+    {
+      "candidate": "m1-e mean of 1 seeds",
+      "rouge_1": 23.67330110943882,
+      "rouge_2": 8.134668536068293,
+      "rouge_l": 15.813729974239115,
+      "bertscore_f1": 0.6119998330747529,
+      "schema_valid_rate": 0.708185053380783,
+      "latency_p95_ms": 5289.630562532693
+    }
+  ],
+  "paired_bootstrap": {
+    "m1-e_minus_m1-a_rouge_1": {
+      "mean_diff": -0.5847433741048516,
+      "ci95_low": -2.696381307936998,
+      "ci95_high": 1.488471415689044,
+      "share_resamples_above_zero": 0.2915
+    },
+    "m1-e_minus_m1-a_rouge_2": {
+      "mean_diff": -0.11359676354613223,
+      "ci95_low": -1.2815711300986543,
+      "ci95_high": 0.9750225399425866,
+      "share_resamples_above_zero": 0.4365
+    },
+    "m1-e_minus_m1-a_rouge_l": {
+      "mean_diff": -0.5754549666503163,
+      "ci95_low": -2.1396029386073314,
+      "ci95_high": 0.9050413513854489,
+      "share_resamples_above_zero": 0.219
+    },
+    "m1-e_minus_m1-a_bertscore_f1": {
+      "mean_diff": -0.21536831817593013,
+      "ci95_low": -0.2628354338988715,
+      "ci95_high": -0.16941977735091782,
+      "share_resamples_above_zero": 0.0
+    }
+  },
+  "runs": [
+    {
+      "candidate": "m1-a (BM25)",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 24.258044483543674,
+        "rouge_2": 8.248265299614424,
+        "rouge_l": 16.389184940889432,
+        "bertscore_f1": 0.8273681512506831,
+        "rouge_l_lenient": 16.389184940889432,
+        "schema_valid_rate": 1.0,
+        "first_errors": []
+      },
+      "latency_p50_ms": 1.6777999699115753,
+      "latency_p95_ms": 45.882770139724016,
+      "peak_vram_mb": 2452.86865234375
+    },
+    {
+      "candidate": "m1-e seed 0",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 23.67330110943882,
+        "rouge_2": 8.134668536068293,
+        "rouge_l": 15.813729974239115,
+        "bertscore_f1": 0.6119998330747529,
+        "rouge_l_lenient": 17.819374155533563,
+        "schema_valid_rate": 0.708185053380783,
+        "first_errors": [
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\\n  \"comp... control user-friendly'}, input_type=dict]\n    For further information visit https:/",
+          "output contains duplicate claims: [\"the product cost won't be more than twelve dot fifty euros.\", 'the selling price of the product will be twenty five euros.']",
+          "output references unknown source_event_ids: ['qmsum_test_13_s11']",
+          "output contains duplicate claims: ['project manager: yeah.']",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '```json\\n{...ts in relation to that'}, input_type=dict]\n    For further information visit https:/"
+        ]
+      },
+      "latency_p50_ms": 5131.9727874943055,
+      "latency_p95_ms": 5289.630562532693,
+      "peak_vram_mb": 2388.19140625,
+      "checkpoint": "checkpoints/m1-e/seed-0",
+      "valid_subset": {
+        "n": 199,
+        "m1-e": {
+          "rouge_1": 33.42812870227291,
+          "rouge_2": 11.486642505704474,
+          "rouge_l": 22.32994031538287,
+          "bertscore_f1": 0.8641806688140984
+        },
+        "m1-a": {
+          "rouge_1": 24.562481188543753,
+          "rouge_2": 8.519555299717473,
+          "rouge_l": 16.726983702811843,
+          "bertscore_f1": 0.8290851972809988
+        }
+      }
+    }
+  ]
+}

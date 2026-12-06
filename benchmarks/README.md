@@ -11,7 +11,8 @@ paired-bootstrap 95% CIs.
 | M3 safe mode @0.7 | same | same | silent wrong merges 80.8% | 6.2%, 38% auto-resolved at 83.7% | |
 | M4 routing | RouterBench 2024 (graded answers of 11 LLMs) | 29,097 / 7,400 | GPT-4 always: 84.3% at cost 1.0 | 77.8% at 0.46 | −6.6 [−7.4, −5.7] pts |
 | M4 attribution | Who&When, ICML 2025 (people marked the failing agent) | test only, 184 | most active 39.1% | GPT-4.1 judge 65.2% | +26.1 [15.8, 36.4] pts |
-| M1 RAG (m1-e, m1-f) | QMSum (human summaries) | 1,257 / 281 | BM25 ROUGE-L 16.39 | see `eval/results/qmsum_aux/` | ADR-006 |
+| M1 RAG m1-f (GPT-4.1) | QMSum (human summaries) | 1,257 / 281 | BM25 ROUGE-L 16.39 | 22.32, 98% valid | +5.93 [4.82, 6.99] |
+| M1 RAG m1-e (Phi-4-mini, zero-shot) | same | same | BM25 ROUGE-L 16.39 | 15.81, 71% valid | −0.58 [−2.14, 0.91], tie |
 
 Splits never put one group in both train and test: M3 by merge scenario, M4 by prompt id
 (`_util.split_of`, SHA-256 of the key), M2 the official split. RouterBench's cost weight is tuned on

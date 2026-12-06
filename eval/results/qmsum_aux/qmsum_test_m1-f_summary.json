@@ -1,0 +1,135 @@
+{
+  "provenance": {
+    "git_sha": "3297040da16460cd03afe9ff022a4129899a76fd",
+    "git_tracked_changes": true,
+    "dataset": "data/splits/m1_v1/test.jsonl",
+    "dataset_manifest_sha256": "c7d2a2ed655ea2edc9eb576756f1b48bfcfd9a0f097b2700e215b09fc776787c",
+    "top_k": 3,
+    "bertscore": {
+      "model_type": "FacebookAI/roberta-large",
+      "contract_revision": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+      "num_layers": 17
+    },
+    "loaded_bertscore_snapshot": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+    "rouge": "ADR-004 m1_rouge_macro_v1",
+    "protocol": "qmsum_auxiliary (not the ADR-005 session_test selection run)"
+  },
+  "view": "contract (strict: invalid output scores as empty text)",
+  "split": "test",
+  "split_verified_against_manifest": {
+    "split_sha256": "64d89302edbcbbe047d06932fde53108b4cea5c4e7a0df7dd1355e96174f2a71",
+    "manifest_count": 281
+  },
+  "n_examples": 281,
+  "table": [
+    {
+      "candidate": "m1-a (BM25)",
+      "rouge_1": 24.258044483543674,
+      "rouge_2": 8.248265299614424,
+      "rouge_l": 16.389184940889432,
+      "bertscore_f1": 0.8273681512506831,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 40.81541998311877
+    },
+    {
+      "candidate": "m1-f seed 0",
+      "rouge_1": 34.79864180339446,
+      "rouge_2": 11.555630054018515,
+      "rouge_l": 22.32148157055916,
+      "bertscore_f1": 0.8545180820061219,
+      "schema_valid_rate": 0.9822064056939501,
+      "latency_p95_ms": 3564.3960451241583
+    },
+    {
+      "candidate": "m1-f mean of 1 seeds",
+      "rouge_1": 34.79864180339446,
+      "rouge_2": 11.555630054018515,
+      "rouge_l": 22.32148157055916,
+      "bertscore_f1": 0.8545180820061219,
+      "schema_valid_rate": 0.9822064056939501,
+      "latency_p95_ms": 3564.3960451241583
+    }
+  ],
+  "paired_bootstrap": {
+    "m1-f_minus_m1-a_rouge_1": {
+      "mean_diff": 10.540597319850777,
+      "ci95_low": 9.137252589976523,
+      "ci95_high": 11.807382039906154,
+      "share_resamples_above_zero": 1.0
+    },
+    "m1-f_minus_m1-a_rouge_2": {
+      "mean_diff": 3.3073647544040887,
+      "ci95_low": 2.356750917767377,
+      "ci95_high": 4.23610022543283,
+      "share_resamples_above_zero": 1.0
+    },
+    "m1-f_minus_m1-a_rouge_l": {
+      "mean_diff": 5.932296629669726,
+      "ci95_low": 4.821812423110168,
+      "ci95_high": 6.990028598032,
+      "share_resamples_above_zero": 1.0
+    },
+    "m1-f_minus_m1-a_bertscore_f1": {
+      "mean_diff": 0.027149930755438752,
+      "ci95_low": 0.010785761252841067,
+      "ci95_high": 0.040434599346961836,
+      "share_resamples_above_zero": 0.999
+    }
+  },
+  "runs": [
+    {
+      "candidate": "m1-a (BM25)",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 24.258044483543674,
+        "rouge_2": 8.248265299614424,
+        "rouge_l": 16.389184940889432,
+        "bertscore_f1": 0.8273681512506831,
+        "rouge_l_lenient": 16.389184940889432,
+        "schema_valid_rate": 1.0,
+        "first_errors": []
+      },
+      "latency_p50_ms": 2.107599750161171,
+      "latency_p95_ms": 40.81541998311877,
+      "peak_vram_mb": 2452.86865234375
+    },
+    {
+      "candidate": "m1-f seed 0",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 34.79864180339446,
+        "rouge_2": 11.555630054018515,
+        "rouge_l": 22.32148157055916,
+        "bertscore_f1": 0.8545180820061219,
+        "rouge_l_lenient": 22.384875752702172,
+        "schema_valid_rate": 0.9822064056939501,
+        "first_errors": [
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\\n  \"comp...    {\\n      \"text\": \"'}, input_type=dict]\n    For further information visit https:/",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\\n  \"comp...est_4_s3:span:0064\"]\\n'}, input_type=dict]\n    For further information visit https:/",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\\n  \"comp...s\": [\"qmsum_test_25_s3'}, input_type=dict]\n    For further information visit https:/",
+          "output contains duplicate claims: ['the team decided on a flip design and a different shape from the normal, possibly a shell shape, for the remote control.', 'the team decided to leave out voice reco",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\\n  \"comp...st_29_s5:span:0056\", \"'}, input_type=dict]\n    For further information visit https:/"
+        ]
+      },
+      "latency_p50_ms": 2020.1120829442516,
+      "latency_p95_ms": 3564.3960451241583,
+      "peak_vram_mb": 1903.77197265625,
+      "checkpoint": "checkpoints/m1-f/seed-0",
+      "valid_subset": {
+        "n": 276,
+        "m1-f": {
+          "rouge_1": 35.429051980992185,
+          "rouge_2": 11.764971178185517,
+          "rouge_l": 22.72585623669248,
+          "bertscore_f1": 0.8699984820424647
+        },
+        "m1-a": {
+          "rouge_1": 24.260247448078758,
+          "rouge_2": 8.2791437324841,
+          "rouge_l": 16.413215145973837,
+          "bertscore_f1": 0.8276226000077482
+        }
+      }
+    }
+  ]
+}
