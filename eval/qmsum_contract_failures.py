@@ -5,9 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -51,38 +52,44 @@ def failure_reason(output: object, model_input: M1Input) -> str | None:
     return None
 
 
-def analyze_cache(
-    path: Path, inputs: Mapping[str, M1Input], candidate: str, seed: int
-) -> RunBreakdown:
+def read_cache(path: Path, expected_ids: Collection[str]) -> Iterator[dict[str, Any]]:
+    """Read saved predictions and require each expected example exactly once."""
     seen: set[str] = set()
-    failures: defaultdict[str, list[str]] = defaultdict(list)
-    valid = 0
     with path.open(encoding="utf-8") as handle:
         for line in handle:
             if not line.strip():
                 continue
             row = json.loads(line)
             example_id = row["id"]
-            if example_id not in inputs:
+            if example_id not in expected_ids:
                 raise ValueError(f"{path.name}: unexpected example ID {example_id!r}")
             if example_id in seen:
                 raise ValueError(f"{path.name}: duplicate example ID {example_id!r}")
             seen.add(example_id)
-            output = row["output"]
-            reason = failure_reason(output, inputs[example_id])
-            if reason is None:
-                if output["candidate_id"] != candidate:
-                    raise ValueError(
-                        f"{path.name}: {example_id} belongs to another candidate"
-                    )
-                valid += 1
-            else:
-                failures[reason].append(example_id)
-    missing = inputs.keys() - seen
+            yield row
+    missing = set(expected_ids) - seen
     if missing:
         raise ValueError(
             f"{path.name}: missing {len(missing)} examples, first: {min(missing)}"
         )
+
+
+def analyze_cache(
+    path: Path, inputs: Mapping[str, M1Input], candidate: str, seed: int
+) -> RunBreakdown:
+    failures: defaultdict[str, list[str]] = defaultdict(list)
+    valid = 0
+    for row in read_cache(path, inputs):
+        example_id, output = row["id"], row["output"]
+        reason = failure_reason(output, inputs[example_id])
+        if reason is None:
+            if output["candidate_id"] != candidate:
+                raise ValueError(
+                    f"{path.name}: {example_id} belongs to another candidate"
+                )
+            valid += 1
+        else:
+            failures[reason].append(example_id)
     return RunBreakdown(candidate, seed, valid, dict(failures))
 
 
