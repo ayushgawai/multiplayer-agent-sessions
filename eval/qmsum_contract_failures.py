@@ -38,6 +38,8 @@ def failure_reason(output: object, model_input: M1Input) -> str | None:
         validate_m1_pair(model_input, validated)
     except ValueError as exc:
         # The pair validator exposes these reasons as ValueError messages.
+        # Keep these prefixes in sync with validate_m1_pair. The reason tests
+        # exercise that validator and fail if its wording changes these buckets.
         message = str(exc)
         if message.startswith("output references unknown source_event_ids:"):
             return "unknown_event_reference"
