@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import queue
 import threading
+
+import httpx
 
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 
@@ -25,6 +28,27 @@ from app.schemas import (
 from app.store import get_store
 
 router = APIRouter(prefix="/v1")
+
+
+def model_catchup(session_id: str, events: list) -> str | None:
+    """Late-joiner catch-up from the M1 model service, if one is configured (M1_SERVING_URL)."""
+
+    base = os.environ.get("M1_SERVING_URL")
+    if not base or not events:
+        return None
+    try:
+        resp = httpx.post(
+            f"{base.rstrip('/')}/v1/models/m1/predict",
+            json={
+                "inputs": {"session_id": session_id, "session_events": [e.model_dump(mode="json") for e in events]},
+                "params": {"candidate": os.environ.get("M1_CANDIDATE", "m1-b")},
+            },
+            timeout=30.0,
+        )
+        resp.raise_for_status()
+        return resp.json()["outputs"]["summary"] or None
+    except (httpx.HTTPError, KeyError, ValueError):
+        return None  # joining never fails because the model is down
 
 
 @router.post("/sessions", response_model=CreateSessionResponse)
@@ -49,7 +73,7 @@ def join_session(session_id: str, body: JoinSessionRequest) -> JoinSessionRespon
     return JoinSessionResponse(
         participant_id=participant.participant_id,
         snapshot=snapshot,
-        catchup_summary=None,
+        catchup_summary=model_catchup(session_id, events),
     )
 
 

@@ -1,0 +1,56 @@
+{
+  "first_run": {
+    "resumed_from": null,
+    "global_step": 7,
+    "loss_first": 1.4658714532852173,
+    "loss_last": 0.9528663754463196,
+    "train_runtime_s": 265.2,
+    "train_samples_per_second": 0.423,
+    "peak_vram_mb": 9118.2,
+    "latest_checkpoint": "checkpoints/m1-d/seed-13/step-7",
+    "model_class": "Qwen3_5ForConditionalGeneration",
+    "max_seq_len": 1024,
+    "train_rows": 64,
+    "train_examples": 64,
+    "seq_len_mean": 917.5,
+    "seq_len_max": 1024,
+    "examples_at_max_seq_len": 36,
+    "trainable_params": 32464896,
+    "total_params": 4571730432
+  },
+  "resumed_run": {
+    "resumed_from": "checkpoints/m1-d/seed-13/step-7",
+    "global_step": 15,
+    "loss_first": 1.4658714532852173,
+    "loss_last": 0.8045527338981628,
+    "train_runtime_s": 369.5,
+    "train_samples_per_second": 0.348,
+    "peak_vram_mb": 11590.7,
+    "latest_checkpoint": "checkpoints/m1-d/seed-13/step-15",
+    "model_class": "Qwen3_5ForConditionalGeneration",
+    "max_seq_len": 1024,
+    "train_rows": 64,
+    "train_examples": 64,
+    "seq_len_mean": 917.5,
+    "seq_len_max": 1024,
+    "examples_at_max_seq_len": 36,
+    "trainable_params": 32464896,
+    "total_params": 4571730432
+  },
+  "inference": {
+    "checkpoint": "checkpoints/m1-d/seed-13/step-15",
+    "examples": 10,
+    "valid_m1_output_v1": 3,
+    "errors": [
+      "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...nd money was coming in'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncandidate_id\n  Field required [type=missing, input_value={'_raw_",
+      "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...vent_ids\":[\"qmsum_val_'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncandidate_id\n  Field required [type=missing, input_value={'_raw_",
+      "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...f the remote.\",\"source'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\ncandidate_id\n  Field required [type=missing, input_value={'_raw_"
+    ],
+    "hit_max_new_tokens": 6,
+    "latency_ms_mean": 127564.0,
+    "latency_ms_median": 183475.9,
+    "generated_tokens_per_s": 4.08,
+    "peak_vram_mb": 10479.1,
+    "sample_raw_output": "{\"completed\":[{\"text\":\"The three main causes for the financial challenges facing the universities were the impact of the demographic dip of 18-year-olds, which was deeper and longer in Wales than it was elsewhere in the UK.\",\"source_event_ids\":[\"qmsum_val_22_s0:span:0000\"]},{\"text\":\"There were also increased pension costs and, actually, increased costs generally.\",\"source_event_ids\":[\"qmsum_val_22_s0:span:0000\"]},{\"text\":\"Finally, there was current uncertainty as a result of the Augar review in England, and whether that might play into Wales, and also Brexit.\",\"source_event_ids\":[\"qmsum_val_22"
+  }
+}

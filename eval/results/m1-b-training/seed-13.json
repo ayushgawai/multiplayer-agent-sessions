@@ -1,0 +1,16 @@
+{
+  "resumed_from": null,
+  "global_step": 3324,
+  "loss_first": 1.307684326171875,
+  "loss_last": 0.03958598971366882,
+  "train_runtime_s": 691.3,
+  "train_samples_per_second": 76.942,
+  "peak_vram_mb": 7024.7,
+  "latest_checkpoint": "checkpoints/m1-b/seed-13/step-3324",
+  "max_seq_len": 512,
+  "train_rows": 1257,
+  "train_pairs": 17720,
+  "candidate_pairs": 144838,
+  "neg_per_pos": 4,
+  "weak_positive_pairs": 3544
+}

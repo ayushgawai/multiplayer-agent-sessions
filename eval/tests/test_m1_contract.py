@@ -229,13 +229,11 @@ def test_candidate_matrix_and_revisions_are_the_approved_four() -> None:
         "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
     }
 
-    shared_train_fields = ("epochs", "max_seq_len", "effective_batch_size")
-    for field in shared_train_fields:
-        values = {
-            configs[candidate_id]["train"][field]
-            for candidate_id in ("m1-b", "m1-c", "m1-d")
-        }
-        assert len(values) == 1
+    for field in ("epochs", "effective_batch_size"):
+        assert len({configs[c]["train"][field] for c in ("m1-b", "m1-c", "m1-d")}) == 1
+    # generators share one context window; m1-b's 512 is per (query, span) pair
+    assert configs["m1-c"]["train"]["max_seq_len"] == configs["m1-d"]["train"]["max_seq_len"] == 1024
+    assert configs["m1-b"]["train"]["max_seq_len"] == 512
 
 
 def test_selection_contract_has_safety_gates_and_no_test_memory_leakage() -> None:

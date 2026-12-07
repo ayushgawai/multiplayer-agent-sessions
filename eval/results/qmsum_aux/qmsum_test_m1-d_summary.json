@@ -1,0 +1,184 @@
+{
+  "provenance": {
+    "git_sha": "3f2d3edddade7e42feff342cd9c663fa94bf5f1e",
+    "git_tracked_changes": false,
+    "dataset": "data/splits/m1_v1/test.jsonl",
+    "dataset_manifest_sha256": "c7d2a2ed655ea2edc9eb576756f1b48bfcfd9a0f097b2700e215b09fc776787c",
+    "top_k": 3,
+    "bertscore": {
+      "model_type": "FacebookAI/roberta-large",
+      "contract_revision": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+      "num_layers": 17
+    },
+    "loaded_bertscore_snapshot": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+    "rouge": "ADR-004 m1_rouge_macro_v1",
+    "protocol": "qmsum_auxiliary (not the ADR-005 session_test selection run)"
+  },
+  "view": "contract (strict: invalid output scores as empty text)",
+  "split": "test",
+  "split_verified_against_manifest": {
+    "split_sha256": "64d89302edbcbbe047d06932fde53108b4cea5c4e7a0df7dd1355e96174f2a71",
+    "manifest_count": 281
+  },
+  "n_examples": 281,
+  "table": [
+    {
+      "candidate": "m1-a (BM25)",
+      "rouge_1": 24.258044483543674,
+      "rouge_2": 8.248265299614424,
+      "rouge_l": 16.389184940889432,
+      "bertscore_f1": 0.8273681512506831,
+      "schema_valid_rate": 1.0,
+      "latency_p95_ms": 42.654260247945786
+    },
+    {
+      "candidate": "m1-d seed 13",
+      "rouge_1": 23.620588661343085,
+      "rouge_2": 8.298077478530864,
+      "rouge_l": 17.09045000609567,
+      "bertscore_f1": 0.6069531517096686,
+      "schema_valid_rate": 0.693950177935943,
+      "latency_p95_ms": 22552.125837479252
+    },
+    {
+      "candidate": "m1-d seed 29",
+      "rouge_1": 19.159233338634728,
+      "rouge_2": 6.343269162192552,
+      "rouge_l": 14.044674334825183,
+      "bertscore_f1": 0.5069471069502236,
+      "schema_valid_rate": 0.5800711743772242,
+      "latency_p95_ms": 22466.692112502642
+    },
+    {
+      "candidate": "m1-d seed 47",
+      "rouge_1": 26.82911971204625,
+      "rouge_2": 9.271972622690399,
+      "rouge_l": 19.372544214725938,
+      "bertscore_f1": 0.6843249615401136,
+      "schema_valid_rate": 0.7829181494661922,
+      "latency_p95_ms": 22183.858825010248
+    },
+    {
+      "candidate": "m1-d mean of 3 seeds",
+      "rouge_1": 23.202980570674686,
+      "rouge_2": 7.9711064211379385,
+      "rouge_l": 16.835889518548928,
+      "bertscore_f1": 0.5994084067333353,
+      "schema_valid_rate": 0.6856465005931197,
+      "latency_p95_ms": 22400.892258330714
+    }
+  ],
+  "paired_bootstrap": {
+    "m1-d_minus_m1-a_rouge_1": {
+      "mean_diff": -1.0550639128689872,
+      "ci95_low": -2.83380260859651,
+      "ci95_high": 0.7422494933900856,
+      "share_resamples_above_zero": 0.1355
+    },
+    "m1-d_minus_m1-a_rouge_2": {
+      "mean_diff": -0.27715887847648674,
+      "ci95_low": -1.4810922514338063,
+      "ci95_high": 0.9325326915169135,
+      "share_resamples_above_zero": 0.3425
+    },
+    "m1-d_minus_m1-a_rouge_l": {
+      "mean_diff": 0.4467045776594974,
+      "ci95_low": -0.9883645460041423,
+      "ci95_high": 1.8922324027361532,
+      "share_resamples_above_zero": 0.7185
+    },
+    "m1-d_minus_m1-a_bertscore_f1": {
+      "mean_diff": -0.22795974451734782,
+      "ci95_low": -0.25955394041213,
+      "ci95_high": -0.194981947700324,
+      "share_resamples_above_zero": 0.0
+    }
+  },
+  "runs": [
+    {
+      "candidate": "m1-a (BM25)",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 24.258044483543674,
+        "rouge_2": 8.248265299614424,
+        "rouge_l": 16.389184940889432,
+        "bertscore_f1": 0.8273681512506831,
+        "rouge_l_lenient": 16.389184940889432,
+        "schema_valid_rate": 1.0,
+        "first_errors": []
+      },
+      "latency_p50_ms": 2.113599795848131,
+      "latency_p95_ms": 42.654260247945786,
+      "peak_vram_mb": 2452.86865234375
+    },
+    {
+      "candidate": "m1-d seed 13",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 23.620588661343085,
+        "rouge_2": 8.298077478530864,
+        "rouge_l": 17.09045000609567,
+        "bertscore_f1": 0.6069531517096686,
+        "rouge_l_lenient": 20.206332164848007,
+        "schema_valid_rate": 0.693950177935943,
+        "first_errors": [
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...n:0000\"]},{\"text\":\"Jan'}, input_type=dict]\n    For further information visit https:/",
+          "output contains duplicate claims: ['the team also decided that the admission fee would be the same for everyone.']",
+          "output contains duplicate claims: ['he thought that the system was not flexible enough and that there was a need for a more robust system.']",
+          "output contains duplicate claims: ['the speaker was reading from a subset of the transcripts, so some portions of the meeting were not covered.']",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete... the chip on the board'}, input_type=dict]\n    For further information visit https:/"
+        ]
+      },
+      "latency_p50_ms": 19396.740112511907,
+      "latency_p95_ms": 22552.125837479252,
+      "peak_vram_mb": 5183.80810546875,
+      "checkpoint": "checkpoints/m1-d/seed-13"
+    },
+    {
+      "candidate": "m1-d seed 29",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 19.159233338634728,
+        "rouge_2": 6.343269162192552,
+        "rouge_l": 14.044674334825183,
+        "bertscore_f1": 0.5069471069502236,
+        "rouge_l_lenient": 15.158375413846485,
+        "schema_valid_rate": 0.5800711743772242,
+        "first_errors": [
+          "output contains duplicate claims: ['the team also decided to have a simple button with a chip on print and a lcd screen.']",
+          "output contains duplicate claims: ['the team also discussed the potential for collecting more fine-grained data, such as the exact time of speech/non-speech.']",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...sum_test_21_s5:span:00'}, input_type=dict]\n    For further information visit https:/",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...oard, the battery, the'}, input_type=dict]\n    For further information visit https:/",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...the chip on the print,'}, input_type=dict]\n    For further information visit https:/"
+        ]
+      },
+      "latency_p50_ms": 19428.959050041158,
+      "latency_p95_ms": 22466.692112502642,
+      "peak_vram_mb": 5706.76708984375,
+      "checkpoint": "checkpoints/m1-d/seed-29"
+    },
+    {
+      "candidate": "m1-d seed 47",
+      "n_examples": 281,
+      "contract": {
+        "rouge_1": 26.82911971204625,
+        "rouge_2": 9.271972622690399,
+        "rouge_l": 19.372544214725938,
+        "bertscore_f1": 0.6843249615401136,
+        "rouge_l_lenient": 21.07508240330052,
+        "schema_valid_rate": 0.7829181494661922,
+        "first_errors": [
+          "output contains duplicate claims: ['he thought that the framework was working in the main but there was room for improvement.']",
+          "output contains duplicate claims: ['the new remote control would be a multi-functional one.', 'the team would need to design a new circuit board and a new chip.']",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...\"qmsum_test_29_g0:span'}, input_type=dict]\n    For further information visit https:/",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...msum_test_8_s2:span:00'}, input_type=dict]\n    For further information visit https:/",
+          "3 validation errors for M1Output\nexample_id\n  Field required [type=missing, input_value={'_raw_text': '{\"complete...g contrast button, the'}, input_type=dict]\n    For further information visit https:/"
+        ]
+      },
+      "latency_p50_ms": 17739.2949249479,
+      "latency_p95_ms": 22183.858825010248,
+      "peak_vram_mb": 7127.2216796875,
+      "checkpoint": "checkpoints/m1-d/seed-47"
+    }
+  ]
+}

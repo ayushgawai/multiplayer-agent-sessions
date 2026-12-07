@@ -16,9 +16,11 @@ the runner and its tests need no credentials or network access.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from collections.abc import Iterable, Iterator, Sequence
@@ -233,6 +235,10 @@ def load_eval_records(
     }
 
     raw = json.loads(dataset_path.read_text(encoding="utf-8"))
+    if reference_type == "human_consensus":
+        records = load_human_consensus_records(raw, source)
+        _check_count(source, records)
+        return records
     records: list[EvalRecord] = []
     for row in raw:
         trace = row.get("trace") or {}
@@ -255,12 +261,63 @@ def load_eval_records(
             )
         )
 
+    _check_count(source, records)
+    return records
+
+
+def _check_count(source: dict[str, Any], records: list[EvalRecord]) -> None:
     expected = source.get("scorable_record_count")
     if expected is not None and len(records) != int(expected):
         raise ValueError(
             f"loaded {len(records)} records but manifest declares "
             f"scorable_record_count={expected}; refusing to run on a set that "
             f"does not match the frozen manifest"
+        )
+
+
+_CODE_RE = re.compile(r"^\s*(\d\.\d)\b")
+
+
+def human_majority_labels(annotations: str) -> dict[str, bool | None]:
+    """Manifest majority_vote_rule: 2 of 3 valid annotators decide; NaN is missing."""
+
+    rows = ast.literal_eval(re.sub(r"\bnan\b", "None", annotations))
+    labels: dict[str, bool | None] = {}
+    for row in rows:
+        match = _CODE_RE.match(str(row.get("failure mode", "")))
+        if match is None:
+            continue
+        votes = [v for k, v in row.items() if k.startswith("annotator_") and isinstance(v, bool)]
+        if sum(votes) >= 2:
+            labels[match.group(1)] = True
+        elif votes.count(False) >= 2:
+            labels[match.group(1)] = False
+        else:
+            labels[match.group(1)] = None
+    return labels
+
+
+def load_human_consensus_records(raw: list[dict[str, Any]], source: dict[str, Any]) -> list[EvalRecord]:
+    """The human-labelled file: only the manifest's annotation_round uses the current taxonomy."""
+
+    records: list[EvalRecord] = []
+    for row in raw:
+        if row.get("round") != source["annotation_round"]:
+            continue
+        trace_key = f"human_{row.get('mas_name', '')}_{row.get('benchmark_name', '')}"
+        trace_index = int(row["trace_id"])
+        records.append(
+            EvalRecord(
+                record_id=make_record_id(trace_key, trace_index),
+                trace_key=trace_key,
+                trace_index=trace_index,
+                framework=str(row.get("mas_name", "")),
+                llm_name="",
+                benchmark=str(row.get("benchmark_name", "")),
+                trajectory=str(row.get("trace", "")),
+                reference_labels=_as_reference_labels(human_majority_labels(str(row["annotations"]))),
+                reference_source="human_consensus",
+            )
         )
     return records
 
@@ -616,16 +673,22 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Use the deterministic stub judge instead of the MAST 02 adapter.",
     )
+    parser.add_argument("--judge-model", help="MAST 02 adapter model id (Anthropic Messages API).")
+    parser.add_argument("--judge-key-env", default="ANTHROPIC_API_KEY", help="Env var holding the key.")
+    parser.add_argument("--judge-base-url-env", default=None, help="Env var holding the endpoint URL.")
+    parser.add_argument(
+        "--judge-max-tokens", type=int, default=16000, help="Reply budget, including any reasoning."
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    if not args.stub_judge:
+    if not args.stub_judge and not args.judge_model:
         print(
-            "No judge adapter available. MAST 02 (DAT-26) owns it; pass "
-            "--stub-judge to exercise the runner without one.",
+            "Choose a judge: --judge-model MODEL for the MAST 02 adapter, or "
+            "--stub-judge to exercise the runner without a model.",
             file=sys.stderr,
         )
         return 2
@@ -639,8 +702,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     run_id = args.run_id or existing_run_id(args.result_dir) or _default_run_id()
 
+    judge: Judge
+    if args.stub_judge:
+        judge = StubJudge()
+    else:
+        from models.baseline_mast.judges import AnthropicJudge
+
+        judge = AnthropicJudge(
+            args.judge_model,
+            api_key_env=args.judge_key_env,
+            base_url_env=args.judge_base_url_env,
+            max_tokens=args.judge_max_tokens,
+        )
     runner = BatchRunner(
-        judge=StubJudge(),
+        judge=judge,
         result_dir=args.result_dir,
         eval_manifest_version=str(manifest.get("manifest_version", "unknown")),
         dataset_sha256=str(entry.get("sha256", "")),

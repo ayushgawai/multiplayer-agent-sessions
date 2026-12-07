@@ -1,0 +1,19 @@
+{
+  "resumed_from": null,
+  "global_step": 237,
+  "loss_first": 1.581156349182129,
+  "loss_last": 0.8928854942321778,
+  "train_runtime_s": 3398.0,
+  "train_samples_per_second": 1.108,
+  "peak_vram_mb": 8058.5,
+  "latest_checkpoint": "checkpoints/m1-c/seed-47/step-237",
+  "model_class": "Phi3ForCausalLM",
+  "max_seq_len": 1024,
+  "train_rows": 1257,
+  "train_examples": 1255,
+  "seq_len_mean": 921.0,
+  "seq_len_max": 1024,
+  "examples_at_max_seq_len": 542,
+  "trainable_params": 23068672,
+  "total_params": 3859090432
+}

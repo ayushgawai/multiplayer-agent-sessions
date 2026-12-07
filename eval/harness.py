@@ -117,8 +117,11 @@ def load_task_configs(candidate_ids: Sequence[str]) -> list[tuple[M1CandidateCon
             if getattr(config, field) != getattr(first, field):
                 raise HarnessError(f"{path} disagrees on shared field {field}")
     learned = [config for config, _ in loaded if config.train is not None]
-    for field in ("epochs", "max_seq_len", "effective_batch_size"):
-        values = {getattr(config.train, field) for config in learned if config.train is not None}
+    # max_seq_len is a context window only for generators; the encoder selector reads one
+    # (query, span) pair per input, so its length is compared with no one (m1-b: 512).
+    generators = [config for config in learned if config.trainer != "encoder_selector"]
+    for field, group in (("epochs", learned), ("effective_batch_size", learned), ("max_seq_len", generators)):
+        values = {getattr(config.train, field) for config in group if config.train is not None}
         if len(values) > 1:
             raise HarnessError(f"learned candidates disagree on shared train field {field}")
     return loaded

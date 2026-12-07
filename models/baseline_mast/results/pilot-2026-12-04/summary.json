@@ -1,0 +1,46 @@
+[
+  {
+    "result_dir": "mast_llm40",
+    "reference_source": "released_llm_annotation",
+    "judge_model": "claude-opus-5-5",
+    "prompt_version": "mast-judge-v1",
+    "records": 40,
+    "scored": 40,
+    "parse_status_counts": {
+      "ok": 40
+    },
+    "prompt_tokens": 3326408,
+    "metrics": {
+      "accuracy": 0.7017857142857142,
+      "precision": 0.26804123711340205,
+      "recall": 0.6753246753246753,
+      "f1": 0.3837638376383764,
+      "cohen_kappa": 0.23271307144498043,
+      "exact_match_accuracy": 0.025
+    },
+    "positive_rate_reference": 0.1375,
+    "positive_rate_judge": 0.3464285714285714
+  },
+  {
+    "result_dir": "mast_human",
+    "reference_source": "human_consensus",
+    "judge_model": "claude-opus-5-5",
+    "prompt_version": "mast-judge-v1",
+    "records": 4,
+    "scored": 4,
+    "parse_status_counts": {
+      "ok": 4
+    },
+    "prompt_tokens": 191800,
+    "metrics": {
+      "accuracy": 0.75,
+      "precision": 0.38095238095238093,
+      "recall": 0.8888888888888888,
+      "f1": 0.5333333333333333,
+      "cohen_kappa": 0.3978494623655914,
+      "exact_match_accuracy": 0.0
+    },
+    "positive_rate_reference": 0.16071428571428573,
+    "positive_rate_judge": 0.375
+  }
+]

@@ -18,13 +18,14 @@ def _local_path(uri: str) -> Path | None:
     """Local Path for file:// or bare paths; None for remote URIs (s3://, memory://, ...)."""
     parsed = urlparse(uri)
     if parsed.scheme in ("", "file"):
-        path = parsed.path if parsed.scheme == "file" else uri
+        # "file://./checkpoints/m1-b/" parses with netloc "."; keep it so the path stays relative.
+        path = parsed.netloc + parsed.path if parsed.scheme == "file" else uri
         return Path(path)
     return None
 
 
 def _fs(uri: str) -> Any:
-    import fsspec  # lazy: only needed for remote URIs
+    import fsspec  # type: ignore[import-untyped]  # lazy: only needed for remote URIs
 
     return fsspec.core.url_to_fs(uri)[0]
 

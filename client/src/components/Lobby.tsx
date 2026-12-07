@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { ApiClient, ParticipantRole } from "../lib/api";
 import { ROLES, errorMessage, type Identity } from "../lib/session";
 
@@ -16,6 +16,19 @@ export function Lobby({ client, onJoined }: Props): JSX.Element {
   const [role, setRole] = useState<ParticipantRole>("author");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // scripts/demo.sh seeds the team story and writes its id and code here (not committed).
+  useEffect(() => {
+    fetch("/demo-session.json")
+      .then((r) => (r.ok ? (r.json() as Promise<{ session_id: string; join_code: string }>) : null))
+      .then((d) => {
+        if (!d?.session_id) return;
+        setSessionId((v) => v || d.session_id);
+        setJoinCode((v) => v || d.join_code);
+        setName((v) => v || "Pramod");
+      })
+      .catch(() => undefined);
+  }, []);
 
   const create = (e: FormEvent): void => {
     e.preventDefault();
@@ -48,6 +61,7 @@ export function Lobby({ client, onJoined }: Props): JSX.Element {
           participantId: res.participant_id,
           displayName,
           role,
+          catchupSummary: res.catchup_summary ?? null,
         }),
       )
       .catch((err: unknown) => setError(errorMessage(err)))

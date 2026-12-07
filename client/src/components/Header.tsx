@@ -32,22 +32,16 @@ export function Header({ client }: { client: ApiClient }): JSX.Element {
     };
   }, [client]);
 
-  const healthText =
-    health.state === "ok"
-      ? `healthz ok (v${health.version})`
-      : health.state === "down"
-        ? "healthz unreachable"
-        : "healthz checking";
+  const healthText = health.state === "ok" ? "Connected" : health.state === "down" ? "Session service offline" : "Connecting";
 
   return (
     <header className="app-header">
       <h1>Multiplayer Agent Sessions</h1>
       <div className="header-meta">
-        <span className={`badge badge-${client.mode}`}>
-          {client.mode === "mock" ? "MOCK API" : "REAL API"}
+        {client.mode === "mock" && <span className="badge badge-mock">Mock data</span>}
+        <span className={`health health-${health.state}`} title={health.state === "ok" ? `${client.label}, v${health.version}` : client.label}>
+          {healthText}
         </span>
-        <span className="muted">{client.label}</span>
-        <span className={`badge badge-health-${health.state}`}>{healthText}</span>
       </div>
     </header>
   );

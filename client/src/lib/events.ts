@@ -90,7 +90,13 @@ export function describeEvent(event: SessionEvent): string {
       const reason = asText(payload["reason"]) ?? "rejected";
       return `${attempted} rejected: ${reason}`;
     }
-    default:
+    default: {
+      // Same text keys the M1 adapter reads (serving/adapters/m1.py PAYLOAD_TEXT_KEYS).
+      for (const key of ["text", "thought", "output", "error", "summary", "reason", "message"]) {
+        const text = asText(payload[key]);
+        if (text) return text;
+      }
       return JSON.stringify(payload);
+    }
   }
 }
