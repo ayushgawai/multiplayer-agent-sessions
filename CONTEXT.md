@@ -106,7 +106,7 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 
 ## Current status (update on pull / after each feature)
 
-**Last updated:** 2026-12-05 (real-data benchmarks for M2/M3/M4 and M1 RAG candidates m1-e/m1-f; final deck 15 slides)
+**Last updated:** 2026-12-06
 
 - Session service on `main`: durable event log (SQLAlchemy; SQLite in CI, Postgres in Compose) and Redis or in-process fan-out (ADR-002). OpenAPI routes unchanged.
 - React 18 client, CRDT server, and presence on `main` (DAT-15, DAT-16, DAT-17 / PRs #12, #13, #14).
@@ -193,6 +193,7 @@ When you finish a feature, add one bullet here under your name and bump **Last u
 - Still open: final MAST runs (DAT-36), `doc_read` and `calc` (DAT-19), end-to-end loop on a fixture (DAT-20).
 
 ### Pramod
+- DAT-133 (PR #122): Pinned the CI runner to Ubuntu 24.04 and fixed Mypy errors.
 - On `main`: MAST classification metrics (DAT-37, PR #3), including CI for `eval/tests`.
 - On `main`: DAT-55 frozen M1 experiment contract (PR #20).
 - On `main`: DAT-61 shared harness and comparison (PR #25, merge `fe188b9`). Every eligibility gate
