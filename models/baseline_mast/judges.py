@@ -347,7 +347,8 @@ class OpenAICompatJudge:
                 "max_tokens": self._max_tokens,
             }
         ).encode()
-        headers = {"content-type": "application/json"}
+        # Runpod's pod proxy answers 403 to urllib's default agent string, so name ourselves.
+        headers = {"content-type": "application/json", "user-agent": "mast-baseline/1.0"}
         if self._api_key:
             headers["authorization"] = f"Bearer {self._api_key}"
         return urllib.request.Request(

@@ -130,6 +130,14 @@ def test_a_key_is_sent_as_a_bearer_token_when_present(key: None) -> None:
         assert s.headers[0]["authorization"] == "Bearer secret-value"
 
 
+def test_the_request_names_itself_in_the_user_agent(no_key: None) -> None:
+    """Runpod's pod proxy answers 403 to urllib's default agent string."""
+    with FakeOpenAI([(200, reply("ok"))]) as s:
+        make(s).judge("p")
+
+        assert "urllib" not in s.headers[0]["user-agent"].lower()
+
+
 def test_unreachable_endpoint_returns_error_not_exception(no_key: None) -> None:
     judge = OpenAICompatJudge(
         "qwen-test", base_url="http://127.0.0.1:9", api_key_env=KEY_ENV, timeout_s=2

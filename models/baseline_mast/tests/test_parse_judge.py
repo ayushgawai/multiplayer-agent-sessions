@@ -135,6 +135,28 @@ def test_preamble_and_trailer() -> None:
     assert parsed.predicted_labels == ["1.1", "2.3", "2.6", "3.2"]
 
 
+def test_inline_single_line_answers() -> None:
+    """Open-weight judges answer on one run-on line instead of one code per line.
+
+    The summary here also contains a "C." so the fallback cannot simply take the
+    last one it finds.
+    """
+    text = _load("inline_single_line.txt")
+    parsed = parse_judge_response(text)
+    assert parsed.parse_status == "ok"
+    assert parsed.predicted_labels == ["1.1", "3.2"]
+    assert parsed.missing_codes == []
+    assert "inline_section_c" in parsed.warnings
+
+
+def test_inline_answers_with_invented_codes() -> None:
+    text = _load("inline_unknown_codes.txt")
+    parsed = parse_judge_response(text)
+    assert parsed.parse_status == "ok"
+    assert parsed.predicted_labels == ["3.2"]
+    assert parsed.unknown_codes == ["1.6", "2.7"]
+
+
 def test_json_reply() -> None:
     text = _load("json_reply.txt")
     parsed = parse_judge_response(text)
