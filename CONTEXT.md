@@ -208,7 +208,8 @@ When you finish a feature, add one bullet here under your name and bump **Last u
 - On `main`: DAT-13 locked M1 ROUGE scoring convention (PR #19), including deterministic
   macro aggregation, 0–100 reporting scale, audit details, and tests.
 - On `main`: DAT-12 source-to-DuckDB warehouse pipeline and visual dataset evidence (PR #33).
-- Still open: published comparison (DAT-38, due 5 Nov) and error analysis (DAT-39, due 11 Nov).
+- DAT-39 (PR #124): Analyzed representative MAST pilot agreements and disagreements against separate reference sets.
+- Still open: published comparison (DAT-38, due 5 Nov). The full-corpus analysis is separate from the pilot.
 
 ---
 
