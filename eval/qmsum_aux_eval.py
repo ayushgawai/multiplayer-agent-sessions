@@ -44,8 +44,9 @@ TOP_K = 3
 SEEDS = (13, 29, 47)
 BOOTSTRAP_SAMPLES = 2000
 GEN_BATCH = 8  # generator rows per generate() call
+BERTSCORE_MODEL = "FacebookAI/roberta-large"
 BERTSCORE = {
-    "model_type": "FacebookAI/roberta-large",
+    "model_type": BERTSCORE_MODEL,
     # Contract revision. bert-score 0.3.13 has no revision argument; the run records the
     # snapshot it actually loaded (``loaded_bertscore_snapshot``) so the two can be compared.
     "contract_revision": "722cf37b1afa9454edce342e7895e588b6ff1d59",
@@ -88,7 +89,7 @@ def bm25_scores(model_input: M1Input) -> list[float]:
 
 
 def bertscore_f1(predictions: Sequence[str], references: Sequence[str]) -> tuple[float, list[float]]:
-    from bert_score import BERTScorer
+    from bert_score import BERTScorer  # type: ignore[import-untyped]
 
     scorer = BERTScorer(
         model_type=BERTSCORE["model_type"],
@@ -211,7 +212,7 @@ def provenance() -> dict[str, Any]:
         "dataset_manifest_sha256": lf_sha256(manifest),
         "top_k": TOP_K,
         "bertscore": BERTSCORE,
-        "loaded_bertscore_snapshot": loaded_snapshot(BERTSCORE["model_type"]),
+        "loaded_bertscore_snapshot": loaded_snapshot(BERTSCORE_MODEL),
         "rouge": "ADR-004 m1_rouge_macro_v1",
         "protocol": "qmsum_auxiliary (not the ADR-005 session_test selection run)",
     }
@@ -254,12 +255,16 @@ def markdown_table(summary: dict[str, Any]) -> str:
 def safe_projection(output: dict[str, Any]) -> str:
     """ADR-004 projection that tolerates malformed generator items (they contribute no text)."""
 
-    return "\n".join(
-        " ".join(item["text"].split())
-        for category in M1_CATEGORIES
-        for item in (output.get(category) if isinstance(output.get(category), list) else [])
-        if isinstance(item, dict) and isinstance(item.get("text"), str)
-    )
+    lines: list[str] = []
+    for category in M1_CATEGORIES:
+        items = output.get(category)
+        if isinstance(items, list):
+            lines.extend(
+                " ".join(item["text"].split())
+                for item in items
+                if isinstance(item, dict) and isinstance(item.get("text"), str)
+            )
+    return "\n".join(lines)
 
 
 def evaluate_contract(
@@ -464,7 +469,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     m1b = [r for r in runs if r["candidate"].startswith("m1-b")]
     comparisons: dict[str, Any] = {}
     if m1b:
-        mean_row = {"candidate": f"m1-b (ModernBERT) mean of {len(m1b)} seeds"}
+        mean_row: dict[str, Any] = {"candidate": f"m1-b (ModernBERT) mean of {len(m1b)} seeds"}
         for key in ("rouge_1", "rouge_2", "rouge_l", "bertscore_f1"):
             values = [r["selection"][key] for r in m1b]
             mean_row[key] = statistics.fmean(values)

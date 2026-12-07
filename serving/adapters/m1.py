@@ -45,6 +45,7 @@ def session_event_text(event: dict[str, Any]) -> str:
 
 def to_m1_input(inputs: dict[str, Any]) -> M1Input:
     query = str(inputs.get("query") or "What happened while I was away?")
+    events: list[dict[str, Any]]
     if "session_events" in inputs:
         events = []
         for raw in inputs["session_events"]:

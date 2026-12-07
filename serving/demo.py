@@ -15,12 +15,16 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, HTTPException
 
 from eval.contracts.m1 import M1_CATEGORIES, M1Input, qmsum_row_to_m1_input
 from eval.metrics.summarization import compute_rouge_metrics
+from eval.qmsum_aux_eval import safe_projection as projection
+
+if TYPE_CHECKING:
+    from duckdb import DuckDBPyConnection
 
 REPO = Path(__file__).resolve().parents[1]
 RESULTS = REPO / "eval" / "results"
@@ -63,17 +67,6 @@ def precomputed() -> dict[str, dict[str, dict[str, Any]]]:
     }
 
 
-def projection(output: dict[str, Any]) -> str:
-    """ADR-004 scoring text; malformed generator items contribute nothing."""
-
-    return "\n".join(
-        " ".join(item["text"].split())
-        for c in M1_CATEGORIES
-        for item in (output.get(c) if isinstance(output.get(c), list) else [])
-        if isinstance(item, dict) and isinstance(item.get("text"), str)
-    )
-
-
 def rouge(text: str, reference: str) -> dict[str, float]:
     r = compute_rouge_metrics([text], [reference])
     return {k: round(r[k], 2) for k in ("rouge_1", "rouge_2", "rouge_l")}
@@ -93,6 +86,7 @@ def candidate_view(cid: str, model_input: M1Input, reference: str) -> dict[str, 
     from models.m1_catchup.candidates import validation_error
 
     view: dict[str, Any] = {"id": cid}
+    scores: list[float] | None
     if cid == "lead-3":
         scores = [-float(i) for i in range(len(model_input.events))]
         output = None
@@ -218,6 +212,13 @@ def _rows(con: Any, sql: str) -> list[dict[str, Any]]:
     return [dict(zip(cols, (v.isoformat() if hasattr(v, "isoformat") else v for v in r))) for r in cur.fetchall()]
 
 
+def _scalar(con: DuckDBPyConnection, sql: str) -> Any:
+    row = con.execute(sql).fetchone()
+    if row is None:
+        raise RuntimeError("Warehouse aggregate query returned no row")
+    return row[0]
+
+
 @router.get("/warehouse")
 def warehouse() -> dict[str, Any]:
     if _RUN["running"]:
@@ -228,15 +229,15 @@ def warehouse() -> dict[str, Any]:
 
     con = duckdb.connect(str(WAREHOUSE), read_only=True)
     try:
-        last = con.execute("SELECT max(run_id) FROM meta.pipeline_runs").fetchone()[0]
+        last = _scalar(con, "SELECT max(run_id) FROM meta.pipeline_runs")
         tables = _rows(con, """SELECT schema_name AS layer, table_name AS name, estimated_size AS rows
             FROM duckdb_tables() WHERE schema_name IN ('raw', 'staging', 'marts', 'meta') ORDER BY 1, 2""")
         for t in tables:  # exact counts; the tables are small
-            t["rows"] = con.execute(f'SELECT count(*) FROM "{t["layer"]}"."{t["name"]}"').fetchone()[0]
+            t["rows"] = _scalar(con, f'SELECT count(*) FROM "{t["layer"]}"."{t["name"]}"')
         return {
             "exists": True,
             "run": _rows(con, f"SELECT stage, duration_s, rows_in, rows_out, status, git_sha, started_at FROM meta.pipeline_runs WHERE run_id = '{last}' ORDER BY started_at"),
-            "runs_total": con.execute("SELECT count(DISTINCT run_id) FROM meta.pipeline_runs").fetchone()[0],
+            "runs_total": _scalar(con, "SELECT count(DISTINCT run_id) FROM meta.pipeline_runs"),
             "checks": _rows(con, "SELECT check_name, expected, actual, passed FROM meta.quality_checks WHERE run_id = (SELECT max(run_id) FROM meta.quality_checks)"),
             "tables": tables,
             **{k: _rows(con, q) for k, q in WAREHOUSE_QUERIES.items()},
