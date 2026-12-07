@@ -50,3 +50,13 @@ body[data-mode="render"] .pkt { display: none; }
 .ll-s { font: 500 16px var(--sans); fill: var(--mute); }
 .msg { font: 600 18px var(--sans); fill: var(--ink2); }
 .msg-m { font: 600 15px var(--mono); fill: var(--blue-ink); }
+
+/* product tour: tall screenshots pan slowly top to bottom */
+.pan { animation: pan 14s ease-in-out 2.5s infinite alternate; }
+@keyframes pan { from { object-position: 0% 0%; } to { object-position: 0% 100%; } }
+
+/* presenter crib sheet */
+.p-notes details.faq { margin-top: 26px; }
+.p-notes details.faq summary { font: 700 14px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #8a90a0; cursor: pointer; margin-bottom: 12px; }
+.p-notes details.faq .qa { border-left-color: #13936a; }
+.p-notes details.faq .qa b { color: #9fe0c4; }
