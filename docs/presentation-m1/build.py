@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 here = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent
 out = sys.argv[2] if len(sys.argv) > 2 else str(here.parent / "slides" / "T4-Model1-Demo.pptx")
 deck = json.loads(subprocess.check_output(["node", "-e",
-    "global.window={};require(process.argv[1]);console.log(JSON.stringify(window.DECK.map(s=>({rubric:s.rubric,say:s.say,qa:s.qa.map(([q,a])=>q+' '+a)}))))",
+    "global.window={};require(process.argv[1]);const F=(window.FAQ||[]).map(([q,a])=>q+' '+a);console.log(JSON.stringify(window.DECK.map((s,i,D)=>({rubric:s.rubric,say:s.say,qa:s.qa.map(([q,a])=>q+' '+a).concat(i===D.length-1?F:[])}))))",
     str(here / "slides.js")]))
 with tempfile.TemporaryDirectory() as tmp:
     with sync_playwright() as p:
