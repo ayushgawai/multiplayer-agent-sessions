@@ -193,6 +193,9 @@ When you finish a feature, add one bullet here under your name and bump **Last u
 - Still open: final MAST runs (DAT-36), `doc_read` and `calc` (DAT-19), end-to-end loop on a fixture (DAT-20).
 
 ### Pramod
+- DAT-140, DAT-144, DAT-148: Draft M2-M4 product-session evaluation contracts and
+  Cycle 7 review evidence in `eval/contracts/README.md`. Model-owner feedback and
+  scoring decisions are pending for 298B.
 - DAT-133 (PR #122): Pinned the CI runner to Ubuntu 24.04 and fixed Mypy errors.
 - On `main`: MAST classification metrics (DAT-37, PR #3), including CI for `eval/tests`.
 - On `main`: DAT-55 frozen M1 experiment contract (PR #20).
