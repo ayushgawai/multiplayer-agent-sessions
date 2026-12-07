@@ -1,0 +1,62 @@
+{
+  "run_id": "run-20261207T225413Z",
+  "linear": "DAT-35 (MAST 11)",
+  "owner": "Shriram Dundigalla",
+  "git_sha": "8f7f382f5f62104f462f0f22da75c534a54c22e9",
+  "git_branch": "shriramdundigalla/dat-36-gemini-judge-and-frozen-runs",
+  "git_dirty": true,
+  "git_dirty_files": [
+    "models/baseline_mast/judges.py",
+    "models/baseline_mast/tests/test_openai_judge.py"
+  ],
+  "environment": {
+    "python_version": "3.11.9",
+    "platform": "macOS-26.7.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 10
+  },
+  "dataset_path": "data/mast/hf/MAD_full_dataset.json",
+  "dataset_sha256": "d636ac63dfc1c6af2d312e862f4b7d383b62d3898d431ccd0e7a79d21d85406f",
+  "dataset_revision": "95118ac951421753cf1deb87ddea3b01e693c41b",
+  "reference_source": "released_llm_annotation",
+  "eval_manifest_path": "data/mast/eval_manifest.json",
+  "eval_manifest_version": "1.0.0",
+  "eval_manifest_status": "FROZEN",
+  "eval_manifest_linear": "DAT-30 (MAST 06)",
+  "prompt_version": "mast-judge-v1",
+  "prompt_sha256": "6a73fd53d0e559cd0ee131adec530cf11f687f008132ae8c29a3eedff81bca7c",
+  "prompt_upstream_commit": "a70542e541b2104ef8fcd785778179e173fb8d70",
+  "parser_version": "mast-parser-v1.2",
+  "model_id": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "model_settings": {
+    "temperature": 1.0,
+    "max_tokens": 16000,
+    "base_url": "kyhjfj18ifug5u-8000.proxy.runpod.net"
+  },
+  "start_time_utc": "2026-12-07T22:54:13Z",
+  "end_time_utc": "2026-12-07T23:11:35Z",
+  "attempted": 100,
+  "succeeded": 100,
+  "failed": 0,
+  "skipped": 0,
+  "parse_status_counts": {
+    "ok": 100
+  },
+  "prompt_tokens": 4356301,
+  "completion_tokens": 14348,
+  "result_dir": "models/baseline_mast/results/qwen-pilot-2026-12-07/qwen3_30b_a3b",
+  "predictions_file": "predictions.jsonl",
+  "failures_file": "failures.jsonl",
+  "raw_response_field": "raw_response",
+  "parsed_labels_field": "labels",
+  "record_key_field": "trace_id",
+  "record_key_note": "trace_id on a prediction is the composite '<trace.key>::<trace_id>' record key, because the dataset's own trace_id repeats across source runs. trace_key and trace_index hold the two parts separately.",
+  "sample_path": "models/baseline_mast/samples/judge100.json",
+  "sample_version": "1.0.0",
+  "sample_seed": 2026,
+  "sample_size": 100,
+  "sample_shard": null,
+  "sample_shard_size": 100,
+  "reparse_note": "Judged under mast-parser-v1.1, which read 48 of the 100 replies as malformed because this judge writes section C on one run-on line. The labels here were re-derived from the stored raw_response values by mast-parser-v1.2 (commit 1c83a6f); no judge call was repeated. The three earlier pilot runs re-parse byte-identically under v1.2.",
+  "gpu": "Runpod H200 SXM 141GB (secure cloud), vLLM v0.33.0, terminated after the run"
+}
