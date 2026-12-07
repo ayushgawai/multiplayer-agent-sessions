@@ -106,7 +106,7 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 
 ## Current status (update on pull / after each feature)
 
-**Last updated:** 2026-12-05 (real-data benchmarks for M2/M3/M4 and M1 RAG candidates m1-e/m1-f; final deck 15 slides)
+**Last updated:** 2026-12-06
 
 - Session service on `main`: durable event log (SQLAlchemy; SQLite in CI, Postgres in Compose) and Redis or in-process fan-out (ADR-002). OpenAPI routes unchanged.
 - React 18 client, CRDT server, and presence on `main` (DAT-15, DAT-16, DAT-17 / PRs #12, #13, #14).
@@ -206,7 +206,8 @@ When you finish a feature, add one bullet here under your name and bump **Last u
 - On `main`: DAT-13 locked M1 ROUGE scoring convention (PR #19), including deterministic
   macro aggregation, 0–100 reporting scale, audit details, and tests.
 - On `main`: DAT-12 source-to-DuckDB warehouse pipeline and visual dataset evidence (PR #33).
-- Still open: published comparison (DAT-38, due 5 Nov) and error analysis (DAT-39, due 11 Nov).
+- DAT-39 (PR #124): Analyzed representative MAST pilot agreements and disagreements against separate reference sets.
+- Still open: published comparison (DAT-38, due 5 Nov). The full-corpus analysis is separate from the pilot.
 
 ---
 
