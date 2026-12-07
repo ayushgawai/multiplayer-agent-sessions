@@ -702,7 +702,8 @@ code { font-family: var(--mono); }
 .pl-layer.pl-raw h4 { border-color: #bf8700; }
 .pl-layer.pl-staging h4 { border-color: var(--accent); }
 .pl-layer.pl-marts h4 { border-color: var(--green); }
-.pl-table { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; padding: 2px 0; }
+.pl-table { display: flex; width: calc(100% + 8px); justify-content: space-between; gap: 4px; font: inherit; font-size: 11px; color: var(--text); padding: 2px 4px; margin: 0 -4px; background: none; border: 0; border-radius: 4px; cursor: pointer; text-align: left; }
+.pl-table:hover, .pl-table:focus-visible { background: #ddf4ff; }
 .pl-table span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #59636e; }
 .pl-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .pl-tbl th, .pl-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #eff2f5; }
@@ -714,3 +715,16 @@ code { font-family: var(--mono); }
 .pl-log summary { cursor: pointer; color: #59636e; font-size: 13px; }
 .pl-log pre { max-height: 220px; overflow: auto; background: #1f2328; color: #d1d9e0; font-size: 12px; padding: 10px 12px; border-radius: 6px; margin: 8px 0 0; }
 @media (prefers-reduced-motion: reduce) { .pl-stage.running { animation: none; } }
+
+/* warehouse browser */
+.pl-browser { display: flex; flex-direction: column; gap: 10px; }
+.pl-path { font-size: 12px; font-weight: 500; color: #59636e; }
+.pl-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-presets .gh-btn.on { border-color: var(--accent); color: var(--accent); }
+.pl-sql { width: 100%; box-sizing: border-box; font: 12.5px/1.5 var(--mono, ui-monospace, monospace); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+.pl-qerr { margin: 0; display: inline-block; }
+.pl-qwrap { max-height: 420px; overflow: auto; border: 1px solid #eff2f5; border-radius: 6px; }
+.pl-qwrap .pl-tbl { font-size: 12px; }
+.pl-qwrap th { position: sticky; top: 0; background: #f6f8fa; }
+.pl-qwrap td { white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.pl-qwrap em { color: #8c959f; }
