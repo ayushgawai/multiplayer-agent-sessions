@@ -1,9 +1,9 @@
 # PR review log
 
-Merge owner: Naman. One row per reviewed PR, newest at the bottom. Full reviews follow the table.
+Merge owner: Naman. One row per review, in the order the reviews were added. Full reviews follow the table.
 Rules: a review names the head sha it covers, and a later push makes that review stale. Findings are
 marked verified (checked against GitHub data, a file, or a run) or inferred. Reviews are added to this file
-through their own branch and PR, never directly on main.
+through their own branch and PR, never directly on main. Dates are US Pacific.
 
 | PR | Title | Author | Reviewer | Date | Head sha reviewed | Verdict | Blocking findings | How resolved | Merge commit |
 |---|---|---|---|---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Verdict: changes requested. Posted 2026-11-11 as a GitHub review with a separate
 | F8 | Nit | `validate_m1_pair` | Thin; untested branches | Fixed: tests added |
 | F9 | Nit | branch, ADR-005 | Behind main, ADR-004 not cited | Fixed except the ADR status line, still "Proposed" |
 
-Open item after merge: PR #25 (`eval/compare.py`) still applies the gates to the three-seed mean, which the merged ADR-005 forbids.
+Open item after merge: PR #25 (`eval/compare.py`) still applies the gates to the three-seed mean, which the merged ADR-005 forbids. Closed: per-seed gates landed in fc40e57 before #25 merged; see the PR #25 review below.
 
 ## PR #29, reviewed on head badaf77 (Shriram)
 
@@ -73,7 +73,7 @@ Not posted to GitHub. Files: 19, of which 17 are under `docs/reports/` (my area)
 
 Copilot bot: one review, "unable to review ... insufficient remaining quota", no inline comments. Nothing to accept or reject.
 
-Checked and correct: 1,642 raw / 1,638 scorable / 4 excluded; 56 null cells; 1,638 x 14 = 22,932; 1,642 x 14 = 22,988; 5,141 positive labels; 0.24% excluded; prevalence 40.5% (1.3) down to 1.5% (2.4); 401 traces (24.5%) with no failure and 1,237 (75.5%) with at least one; three frameworks 82.6%; QMSum split medians and maxima (spans, context length, query length); reconciling 1,257 + 272 + 281 = 1,810; smoke example `smoke-s01-x1` (16 events, 5 critical facts, events 011 and 012, fact `smoke-s01-f04`); 12 scripted sessions and 18 examples; CI steps listed in section 4.2; the DAT-61 harness note (PR #25's `compare.py` still applies gates to the mean, so the statement is true today).
+Checked and correct: 1,642 raw / 1,638 scorable / 4 excluded; 56 null cells; 1,638 x 14 = 22,932; 1,642 x 14 = 22,988; 5,141 positive labels; 0.24% excluded; prevalence 40.5% (1.3) down to 1.5% (2.4); 401 traces (24.5%) with no failure and 1,237 (75.5%) with at least one; three frameworks 82.6%; QMSum split medians and maxima (spans, context length, query length); reconciling 1,257 + 272 + 281 = 1,810; smoke example `smoke-s01-x1` (16 events, 5 critical facts, events 011 and 012, fact `smoke-s01-f04`); 12 scripted sessions and 18 examples; CI steps listed in section 4.2; the DAT-61 harness note (PR #25's `compare.py` still applies gates to the mean, so the statement is true today) (superseded by fc40e57).
 
 Not checked: Figure 9 correlations, the 6 second DuckDB timing, the risk-register trigger, the slide deck `T4-Workbook2.pptx`, references 18 to 27, and tables not named above.
 
