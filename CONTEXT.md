@@ -194,6 +194,7 @@ When you finish a feature, add one bullet here under your name and bump **Last u
 - Still open: final MAST runs (DAT-36), `doc_read` and `calc` (DAT-19), end-to-end loop on a fixture (DAT-20).
 
 ### Pramod
+- DAT-133 (PR #122): Pinned the CI runner to Ubuntu 24.04 and fixed Mypy errors.
 - On `main`: MAST classification metrics (DAT-37, PR #3), including CI for `eval/tests`.
 - On `main`: DAT-55 frozen M1 experiment contract (PR #20).
 - On `main`: DAT-61 shared harness and comparison (PR #25, merge `fe188b9`). Every eligibility gate
@@ -204,10 +205,14 @@ When you finish a feature, add one bullet here under your name and bump **Last u
   `session_test` can select. It does not contain model results or declare a winner.
 - On `main`: DAT-61 follow-ups (PR #41): latency is timed over all evaluated examples, and a
   candidate exception counts as an invalid output instead of aborting the seed.
+- DAT-131 (PR #121): Reported M1 contract failures by candidate and seed from saved QMSum predictions.
+- DAT-132 (PR #131): Diagnosed all 77 unparseable Phi-4-mini outputs as incomplete JSON and identified
+  the stop metadata needed to distinguish token-limit exits from early EOS.
 - On `main`: DAT-13 locked M1 ROUGE scoring convention (PR #19), including deterministic
   macro aggregation, 0–100 reporting scale, audit details, and tests.
 - On `main`: DAT-12 source-to-DuckDB warehouse pipeline and visual dataset evidence (PR #33).
-- Still open: published comparison (DAT-38, due 5 Nov) and error analysis (DAT-39, due 11 Nov).
+- DAT-39 (PR #124): Analyzed representative MAST pilot agreements and disagreements against separate reference sets.
+- Still open: published comparison (DAT-38, due 5 Nov). The full-corpus analysis is separate from the pilot.
 
 ---
 

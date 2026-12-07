@@ -137,7 +137,7 @@ def weak_target(events: Sequence[M1Event], reference: str) -> dict[str, list[dic
         target = content_words(sentence)
         best = max(range(len(events)), key=lambda i: (len(words[i] & target), -i))
         claims.append({"text": sentence, "source_event_ids": [events[best].event_id]})
-    target_json = {category: [] for category in M1_CATEGORIES}
+    target_json: dict[str, list[dict[str, Any]]] = {category: [] for category in M1_CATEGORIES}
     target_json[WEAK_TARGET_CATEGORY] = claims
     return target_json
 
@@ -306,7 +306,10 @@ def run_trainer(
 
     train_cfg = config["train"]
     uri = checkpoint_uri(config, seed)
-    work_dir = _local_path(uri) / "_work"
+    checkpoint_root = _local_path(uri)
+    if checkpoint_root is None:
+        raise ValueError("M1 training requires a local checkpoint URI for its working directory")
+    work_dir = checkpoint_root / "_work"
     meta = {
         "candidate_id": config["candidate_id"],
         "model_repo": config["model"]["repo"],
@@ -362,6 +365,9 @@ def run_trainer(
     started = time.perf_counter()
     result = trainer.train(resume_from_checkpoint=str(resume_dir) if resume_dir else None)
     losses = [row["loss"] for row in trainer.state.log_history if "loss" in row]
+    latest_checkpoint = resume_from_checkpoint(uri)
+    if latest_checkpoint is None:
+        raise FileNotFoundError(f"Training produced no checkpoint under {uri}")
     return {
         "resumed_from": resume_dir.as_posix() if resume_dir else None,
         "global_step": trainer.state.global_step,
@@ -372,7 +378,7 @@ def run_trainer(
         "peak_vram_mb": round(torch.cuda.max_memory_allocated() / 2**20, 1)
         if torch.cuda.is_available()
         else 0.0,
-        "latest_checkpoint": resume_from_checkpoint(uri).as_posix(),
+        "latest_checkpoint": latest_checkpoint.as_posix(),
     }
 
 
