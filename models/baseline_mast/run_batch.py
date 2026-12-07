@@ -676,7 +676,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--judge-model", help="MAST 02 adapter model id.")
     parser.add_argument(
         "--judge-provider",
-        choices=("anthropic", "gemini"),
+        choices=("anthropic", "gemini", "openai"),
         default="anthropic",
         help="Which substitute-judge API the model id belongs to.",
     )
@@ -684,7 +684,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--judge-min-interval",
         type=float,
         default=0.0,
-        help="Seconds between request starts, to stay inside a rate limit (gemini).",
+        help="Seconds between request starts, to stay inside a rate limit (gemini, openai).",
     )
     parser.add_argument("--judge-key-env", default=None, help="Env var holding the key.")
     parser.add_argument("--judge-base-url-env", default=None, help="Env var holding the endpoint URL.")
@@ -724,6 +724,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.judge_model,
             api_key_env=args.judge_key_env or "GEMINI_API_KEY",
             base_url_env=args.judge_base_url_env,
+            max_tokens=args.judge_max_tokens,
+            min_interval_s=args.judge_min_interval,
+        )
+    elif args.judge_provider == "openai":
+        from models.baseline_mast.judges import OpenAICompatJudge
+
+        judge = OpenAICompatJudge(
+            args.judge_model,
+            api_key_env=args.judge_key_env or "OPENAI_API_KEY",
+            base_url_env=args.judge_base_url_env or "JUDGE_BASE_URL",
             max_tokens=args.judge_max_tokens,
             min_interval_s=args.judge_min_interval,
         )
