@@ -205,7 +205,7 @@ When you finish a feature, add one bullet here under your name and bump **Last u
 - On `main`: DAT-61 follow-ups (PR #41): latency is timed over all evaluated examples, and a
   candidate exception counts as an invalid output instead of aborting the seed.
 - DAT-131 (PR #121): Reported M1 contract failures by candidate and seed from saved QMSum predictions.
-- DAT-132: Diagnosed all 77 unparseable Phi-4-mini outputs as incomplete JSON and identified
+- DAT-132 (PR #131): Diagnosed all 77 unparseable Phi-4-mini outputs as incomplete JSON and identified
   the stop metadata needed to distinguish token-limit exits from early EOS.
 - On `main`: DAT-13 locked M1 ROUGE scoring convention (PR #19), including deterministic
   macro aggregation, 0–100 reporting scale, audit details, and tests.
