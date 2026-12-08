@@ -484,7 +484,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
       arc: 5, num: "10", kicker: "How we measure accuracy", title: "What a right answer is, and what a wrong one costs",
       rubric: "Evaluation method", speaker: "Manav", secs: 65,
       html: `<div style="display:grid;grid-template-columns:200px 1fr 1fr 230px;gap:0;font-family:var(--sans)">
-        <div class="label a" ${d(0)} style="padding:0 0 12px">Model</div><div class="label a" ${d(0)} style="padding:0 0 12px;color:var(--green)">Right flow</div><div class="label a" ${d(0)} style="padding:0 0 12px;color:var(--red)">Wrong flow</div><div class="label a" ${d(0)} style="padding:0 0 12px">Metric</div>
+        <div class="label a" ${d(0)} style="padding:0 0 12px">Task</div><div class="label a" ${d(0)} style="padding:0 0 12px;color:var(--green)">Right flow</div><div class="label a" ${d(0)} style="padding:0 0 12px;color:var(--red)">Wrong flow</div><div class="label a" ${d(0)} style="padding:0 0 12px">Metric</div>
         ${[
           ["M1 catch-up", "Every claim backed by the event it cites", "An invented claim or a missed blocker", "ROUGE, valid rate"],
           ["M2 addressee", "Reaches the person a human chose", "Lands with the wrong teammate", "Top-1 accuracy"],
