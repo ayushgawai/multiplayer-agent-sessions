@@ -673,8 +673,29 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Use the deterministic stub judge instead of the MAST 02 adapter.",
     )
-    parser.add_argument("--judge-model", help="MAST 02 adapter model id (Anthropic Messages API).")
-    parser.add_argument("--judge-key-env", default="ANTHROPIC_API_KEY", help="Env var holding the key.")
+    parser.add_argument("--judge-model", help="MAST 02 adapter model id.")
+    parser.add_argument(
+        "--judge-provider",
+        choices=("anthropic", "gemini", "openai"),
+        default="anthropic",
+        help="Which substitute-judge API the model id belongs to.",
+    )
+    parser.add_argument(
+        "--judge-min-interval",
+        type=float,
+        default=0.0,
+        help="Seconds between request starts, to stay inside a rate limit (gemini, openai).",
+    )
+    parser.add_argument(
+        "--sample",
+        type=Path,
+        help="Sample file from make_sample.py, to judge a drawn subset of the manifest.",
+    )
+    parser.add_argument(
+        "--shard",
+        help="Which shard of --sample to run (omit to run the whole sample).",
+    )
+    parser.add_argument("--judge-key-env", default=None, help="Env var holding the key.")
     parser.add_argument("--judge-base-url-env", default=None, help="Env var holding the endpoint URL.")
     parser.add_argument(
         "--judge-max-tokens", type=int, default=16000, help="Reply budget, including any reasoning."
@@ -697,6 +718,42 @@ def main(argv: Sequence[str] | None = None) -> int:
     records = load_eval_records(args.manifest, args.dataset, args.reference)
     dataset_files = {f["filename"]: f for f in manifest["dataset"]["files"]}
     entry = dataset_files[args.dataset.name]
+
+    sample_meta: dict[str, Any] | None = None
+    if args.sample:
+        sample = json.loads(args.sample.read_text(encoding="utf-8"))
+        shards = sample["shards"]
+        if args.shard and args.shard not in shards:
+            print(
+                f"unknown shard {args.shard!r}; {args.sample.name} has: "
+                f"{', '.join(sorted(shards))}",
+                file=sys.stderr,
+            )
+            return 2
+        wanted = set(shards[args.shard] if args.shard else
+                     [i for ids in shards.values() for i in ids])  # fmt: skip
+        records = [r for r in records if r.record_id in wanted]
+        # A shard that silently shrinks would be scored as if it were complete.
+        if len(records) != len(wanted):
+            found = {r.record_id for r in records}
+            print(
+                f"sample lists {len(wanted)} records but {len(wanted - found)} are not in "
+                f"the manifest: {sorted(wanted - found)[:3]}",
+                file=sys.stderr,
+            )
+            return 2
+        sample_meta = {
+            "sample_path": str(args.sample),
+            "sample_version": sample.get("sample_version"),
+            "sample_seed": sample.get("seed"),
+            "sample_size": sample.get("size"),
+            "sample_shard": args.shard,
+            "sample_shard_size": len(records),
+        }
+    elif args.shard:
+        print("--shard needs --sample", file=sys.stderr)
+        return 2
+
     if args.limit is not None:
         records = records[: args.limit]
 
@@ -705,12 +762,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     judge: Judge
     if args.stub_judge:
         judge = StubJudge()
+    elif args.judge_provider == "gemini":
+        from models.baseline_mast.judges import GeminiJudge
+
+        judge = GeminiJudge(
+            args.judge_model,
+            api_key_env=args.judge_key_env or "GEMINI_API_KEY",
+            base_url_env=args.judge_base_url_env,
+            max_tokens=args.judge_max_tokens,
+            min_interval_s=args.judge_min_interval,
+        )
+    elif args.judge_provider == "openai":
+        from models.baseline_mast.judges import OpenAICompatJudge
+
+        judge = OpenAICompatJudge(
+            args.judge_model,
+            api_key_env=args.judge_key_env or "OPENAI_API_KEY",
+            base_url_env=args.judge_base_url_env or "JUDGE_BASE_URL",
+            max_tokens=args.judge_max_tokens,
+            min_interval_s=args.judge_min_interval,
+        )
     else:
         from models.baseline_mast.judges import AnthropicJudge
 
         judge = AnthropicJudge(
             args.judge_model,
-            api_key_env=args.judge_key_env,
+            api_key_env=args.judge_key_env or "ANTHROPIC_API_KEY",
             base_url_env=args.judge_base_url_env,
             max_tokens=args.judge_max_tokens,
         )
@@ -738,6 +815,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         summary=summary,
         result_dir=args.result_dir,
     )
+    if sample_meta:
+        # Without this a shard's results look like a run of the whole manifest.
+        run_manifest.update(sample_meta)
     write_run_manifest(args.result_dir, run_manifest)
 
     incomplete = missing_manifest_fields(run_manifest)

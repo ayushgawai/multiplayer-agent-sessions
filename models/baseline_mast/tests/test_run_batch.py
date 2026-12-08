@@ -315,7 +315,7 @@ def test_record_carries_full_version_provenance(tmp_path: Path) -> None:
     record = next(iter(read_jsonl(tmp_path / PREDICTIONS_FILE)))
 
     assert record["prompt_version"] == "mast-judge-v1"
-    assert record["parser_version"] == "mast-parser-v1.1"
+    assert record["parser_version"] == "mast-parser-v1.2"
     assert record["dataset_sha256"] == DATASET_SHA
     assert record["model_id"] == "stub-judge-v1"
     assert record["run_id"] == "run-test-001"

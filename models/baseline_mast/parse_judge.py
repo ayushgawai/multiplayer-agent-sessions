@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from models.baseline_mast.prompt import PROMPT_VERSION
 
-PARSER_VERSION: str = "mast-parser-v1.1"
+PARSER_VERSION: str = "mast-parser-v1.2"
 
 MAST_CODES: tuple[str, ...] = (
     "1.1",
@@ -104,6 +104,10 @@ _CODE_LINE_RE = re.compile(
     r"^\W*(?:C\.)?\s*(\d\.\d)\b(.*)$",
     re.IGNORECASE,
 )
+# Open-weight judges often answer on one run-on line, so section C has to be
+# findable mid-line and split on the codes themselves rather than on newlines.
+_SECTION_C_INLINE_RE = re.compile(r"C\s*[\.\):]\s*(?=\d\.\d)", re.IGNORECASE)
+_INLINE_CODE_RE = re.compile(r"\b(\d\.\d)\b")
 _YES_RE = re.compile(r"\byes\b", re.IGNORECASE)
 _NO_RE = re.compile(r"\bno\b", re.IGNORECASE)
 _FENCE_JSON_RE = re.compile(
@@ -272,8 +276,46 @@ def _value_from_rest(code: str, rest: str) -> bool | None | str:
     return "ambiguous"
 
 
+def _code_pairs_by_line(section: str) -> list[tuple[str, str]]:
+    """One answer per line, the shape the answer template asks for."""
+    pairs = []
+    for line in section.split("\n"):
+        match = _CODE_LINE_RE.match(line.strip())
+        if match:
+            pairs.append((match.group(1), match.group(2)))
+    return pairs
+
+
+def _code_pairs_inline(section: str) -> list[tuple[str, str]]:
+    """All answers on one line: ``C. 1.1 yes 1.2 no ...``.
+
+    Each code owns the text up to the next code, which in this shape is just
+    its own yes/no.
+    """
+    spans = list(_INLINE_CODE_RE.finditer(section))
+    return [
+        (
+            match.group(1),
+            section[match.end() : spans[i + 1].start() if i + 1 < len(spans) else len(section)],
+        )
+        for i, match in enumerate(spans)
+    ]
+
+
+def _inline_section_c(text: str) -> str | None:
+    """Text after the last ``C.`` that is immediately followed by a code.
+
+    Requiring the code to follow keeps a stray ``C.`` in the prose of section A
+    from being mistaken for the start of the answers.
+    """
+    last = None
+    for match in _SECTION_C_INLINE_RE.finditer(text):
+        last = match
+    return text[last.end() :] if last is not None else None
+
+
 def _parse_section_c(
-    section: str,
+    pairs: list[tuple[str, str]],
 ) -> tuple[
     dict[str, bool | None],
     list[str],
@@ -291,12 +333,7 @@ def _parse_section_c(
     warnings: list[str] = []
     any_mast_code = False
 
-    for line in section.split("\n"):
-        match = _CODE_LINE_RE.match(line.strip())
-        if not match:
-            continue
-        code = match.group(1)
-        rest = match.group(2)
+    for code, rest in pairs:
         if code not in MAST_CODES:
             unknown.append(code)
             warnings.append(f"unknown_code:{code}")
@@ -548,7 +585,23 @@ def parse_judge_response(
         unknown,
         line_warnings,
         any_mast_code,
-    ) = _parse_section_c(section_c)
+    ) = _parse_section_c(_code_pairs_by_line(section_c))
+
+    if not any_mast_code:
+        inline = _inline_section_c(work)
+        if inline is not None:
+            (
+                labels,
+                missing,
+                ambiguous,
+                conflicting,
+                unknown,
+                line_warnings,
+                any_mast_code,
+            ) = _parse_section_c(_code_pairs_inline(inline))
+            if any_mast_code:
+                warnings.append("inline_section_c")
+
     warnings.extend(line_warnings)
 
     return _finalize(
