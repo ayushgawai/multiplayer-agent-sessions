@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -499,3 +501,88 @@ def test_loader_rejects_a_dataset_not_listed_in_the_manifest(tmp_path: Path) -> 
 
     with pytest.raises(ValueError, match="not listed"):
         load_eval_records(manifest, dataset)
+
+
+class SlowCountingJudge:
+    """Blocks long enough that a sequential run cannot finish in the time allowed."""
+
+    def __init__(self, delay_s: float = 0.05) -> None:
+        self.delay_s = delay_s
+        self.lock = threading.Lock()
+        self.calls: list[str] = []
+        self.peak_in_flight = 0
+        self._in_flight = 0
+        self._inner = StubJudge()
+
+    @property
+    def model_id(self) -> str:
+        return self._inner.model_id
+
+    @property
+    def model_settings(self) -> dict[str, Any]:
+        return self._inner.model_settings
+
+    def judge(self, prompt: str) -> JudgeCall:
+        with self.lock:
+            self._in_flight += 1
+            self.peak_in_flight = max(self.peak_in_flight, self._in_flight)
+            self.calls.append(prompt)
+        time.sleep(self.delay_s)
+        with self.lock:
+            self._in_flight -= 1
+        return self._inner.judge(prompt)
+
+
+def test_concurrency_judges_every_record_exactly_once(tmp_path: Path) -> None:
+    judge = SlowCountingJudge()
+    runner = make_runner(tmp_path, judge=judge)
+
+    summary = runner.run(make_records(12), concurrency=4)
+
+    written = [r["trace_id"] for r in read_jsonl(tmp_path / PREDICTIONS_FILE)]
+    assert summary.succeeded == 12
+    assert len(judge.calls) == 12
+    assert sorted(written) == sorted({r.record_id for r in make_records(12)})
+    assert len(written) == len(set(written)), "a record was written twice"
+
+
+def test_concurrency_actually_overlaps_requests(tmp_path: Path) -> None:
+    judge = SlowCountingJudge()
+
+    make_runner(tmp_path, judge=judge).run(make_records(12), concurrency=4)
+
+    assert judge.peak_in_flight > 1
+
+
+def test_one_worker_keeps_requests_strictly_sequential(tmp_path: Path) -> None:
+    """The default must behave exactly as it did before concurrency existed."""
+    judge = SlowCountingJudge()
+
+    make_runner(tmp_path, judge=judge).run(make_records(6), concurrency=1)
+
+    assert judge.peak_in_flight == 1
+
+
+def test_concurrency_and_sequential_agree_on_the_same_records(tmp_path: Path) -> None:
+    seq, conc = tmp_path / "seq", tmp_path / "conc"
+    records = make_records(10)
+
+    make_runner(seq).run(records, concurrency=1)
+    make_runner(conc).run(records, concurrency=5)
+
+    def labels(d: Path) -> dict[str, Any]:
+        return {r["trace_id"]: r["labels"] for r in read_jsonl(d / PREDICTIONS_FILE)}
+
+    assert labels(seq) == labels(conc)
+
+
+def test_concurrency_resumes_without_redoing_finished_records(tmp_path: Path) -> None:
+    records = make_records(10)
+    make_runner(tmp_path).run(records[:4], concurrency=1)
+
+    judge = SlowCountingJudge()
+    summary = make_runner(tmp_path, judge=judge).run(records, concurrency=4)
+
+    assert summary.skipped == 4
+    assert len(judge.calls) == 6
+    assert len(list(read_jsonl(tmp_path / PREDICTIONS_FILE))) == 10

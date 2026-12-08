@@ -24,6 +24,7 @@ import re
 import sys
 import time
 from collections.abc import Iterable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -572,11 +573,55 @@ class BatchRunner:
         payload.update(to_record_fields(parsed))
         return payload
 
+    def _commit(
+        self,
+        summary: RunSummary,
+        predictions: Path,
+        failures: Path,
+        done: set[str],
+        rec: EvalRecord,
+        call: JudgeCall,
+        payload: dict[str, Any],
+    ) -> None:
+        """Write one judged record and account for it. Caller must be single-threaded."""
+        if call.error is not None:
+            summary.failed += 1
+            _append_jsonl(
+                failures,
+                {
+                    "run_id": self.run_id,
+                    "trace_id": rec.record_id,
+                    "error": call.error,
+                    "retry_count": call.retry_count,
+                    "timestamp_utc": payload["timestamp_utc"],
+                },
+            )
+            self.log(f"FAIL {rec.record_id}: {call.error}")
+            return
+
+        _append_jsonl(predictions, payload)
+        done.add(rec.record_id)
+        summary.succeeded += 1
+        status = str(payload.get("parse_status", "unknown"))
+        summary.parse_status_counts[status] = (
+            summary.parse_status_counts.get(status, 0) + 1
+        )
+        summary.prompt_tokens += call.prompt_tokens or 0
+        summary.completion_tokens += call.completion_tokens or 0
+
+    def _judge_one(
+        self, rec: EvalRecord
+    ) -> tuple[EvalRecord, JudgeCall, dict[str, Any]]:
+        """The whole slow part for one record, and the only part run off-thread."""
+        call = self._call_judge(render_prompt(rec.trajectory))
+        return rec, call, self._record(rec, call)
+
     def run(
         self,
         records: Sequence[EvalRecord],
         *,
         only: Iterable[str] | None = None,
+        concurrency: int = 1,
     ) -> RunSummary:
         """Judge every record not already recorded, appending as it goes."""
         summary = RunSummary(
@@ -593,41 +638,33 @@ class BatchRunner:
         done = completed_record_ids(self.result_dir)
         wanted = set(only) if only is not None else None
 
+        todo: list[EvalRecord] = []
         for rec in records:
             if wanted is not None and rec.record_id not in wanted:
                 continue
             if rec.record_id in done:
                 summary.skipped += 1
                 continue
+            todo.append(rec)
+        summary.attempted = len(todo)
 
-            summary.attempted += 1
-            call = self._call_judge(render_prompt(rec.trajectory))
-            payload = self._record(rec, call)
-
-            if call.error is not None:
-                summary.failed += 1
-                _append_jsonl(
-                    failures,
-                    {
-                        "run_id": self.run_id,
-                        "trace_id": rec.record_id,
-                        "error": call.error,
-                        "retry_count": call.retry_count,
-                        "timestamp_utc": payload["timestamp_utc"],
-                    },
+        if concurrency <= 1:
+            for rec in todo:
+                self._commit(
+                    summary, predictions, failures, done, *self._judge_one(rec)
                 )
-                self.log(f"FAIL {rec.record_id}: {call.error}")
-                continue
-
-            _append_jsonl(predictions, payload)
-            done.add(rec.record_id)
-            summary.succeeded += 1
-            status = str(payload.get("parse_status", "unknown"))
-            summary.parse_status_counts[status] = (
-                summary.parse_status_counts.get(status, 0) + 1
-            )
-            summary.prompt_tokens += call.prompt_tokens or 0
-            summary.completion_tokens += call.completion_tokens or 0
+        else:
+            # A self-hosted server is idle most of the time at one request in
+            # flight, because a trace spends its decode waiting on a batch of one.
+            # Results are committed as they land, not in record order, so a run
+            # killed halfway keeps everything that finished.
+            with ThreadPoolExecutor(max_workers=concurrency) as pool:
+                futures = [pool.submit(self._judge_one, rec) for rec in todo]
+                for future in as_completed(futures):
+                    rec, call, payload = future.result()
+                    self._commit(
+                        summary, predictions, failures, done, rec, call, payload
+                    )
 
         summary.ended_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         return summary
@@ -685,6 +722,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.0,
         help="Seconds between request starts, to stay inside a rate limit (gemini, openai).",
+    )
+    parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=1,
+        help="Requests in flight. Worth raising only against a server you host, "
+        "where one request at a time leaves the GPU idle; results are then "
+        "written as they land rather than in record order.",
     )
     parser.add_argument(
         "--sample",
@@ -800,8 +845,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         max_retries=args.max_retries,
     )
 
+    if args.concurrency > 1 and args.judge_min_interval > 0:
+        raise ValueError(
+            "--concurrency above 1 cannot hold --judge-min-interval: pacing counts "
+            "the gap between request starts on one thread. Raise concurrency only "
+            "against a server with no rate limit."
+        )
+
     only = failed_record_ids(args.result_dir) if args.retry_failed else None
-    summary = runner.run(records, only=only)
+    summary = runner.run(records, only=only, concurrency=args.concurrency)
 
     run_manifest = build_run_manifest(
         run_id=runner.run_id,
