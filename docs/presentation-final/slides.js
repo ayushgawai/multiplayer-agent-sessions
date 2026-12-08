@@ -261,7 +261,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
   window.DECK = [
     /* 0 ---------------------------------------------------------------- */
     {
-      arc: 0, bare: true, kicker: "", title: "Multiplayer Agent Sessions", rubric: "Title", speaker: "Ayush", secs: 55,
+      arc: 0, bare: true, kicker: "", title: "Multiplayer Agent Sessions", rubric: "Title", speaker: "Ayush", secs: 20,
       html: `<div class="t-title"><div class="kicker a" ${d(0)}><span class="kicker-text">DATA 298A · Team 4 · Final demo</span></div>
         <div class="hero a" ${d(0.15)}>Multiplayer<br>agent <em>sessions</em></div>
         <div class="sub a" ${d(0.4)}>People and AI agents work in one live session. Join late and get caught up in under a second, with every claim linked to the event it came from.</div>
@@ -280,11 +280,9 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         </svg>
         <div class="strip ink a" ${d(1.2)} style="position:absolute;left:120px;right:120px;bottom:120px">${I("play", 28)}<span>Live today: the product, a trained catch-up model, a data warehouse, and a scripted team day on GitHub</span></div>`,
       say: [
-        "Good afternoon. We are Team 4, and our project is Multiplayer Agent Sessions.",
-        "The idea is simple: one live workspace where people and AI agents work side by side, in the same session, on the same document. The picture on the right shows it: five people and five agents, all connected to one session.",
-        "Our promise is in the subtitle. If you step away and come back, you are caught up in under a second, and every line of that catch-up links to the event it came from.",
-        "I am Ayush, and presenting with me are Naman, Shriram, Manav and Pramod. Everything on the bottom strip runs today: the product, a trained catch-up model, a data warehouse, and a scripted team day you can browse on GitHub.",
-        "Let me start with what we changed since your feedback."],
+        "Good afternoon. We are Team 4: Ayush, Naman, Shriram, Manav and Pramod.",
+        "Multiplayer Agent Sessions is one live workspace where people and AI agents work together. Step away, come back, and you are caught up in under a second, every line cited.",
+        "First, what we changed since your feedback."],
       qa: [["Chat app?", "No. Shared session: log, document, hand-off, rollback."], ["Which agents?", "Coder, eval, merge, router, annotator."]]
     },
     /* feedback ----------------------------------------------------------- */
@@ -577,12 +575,41 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         "Resolving a conflict: 70.5% against 19% for last writer wins, plus 51 points.",
         "Routing: 46% of GPT-4's cost, 54% cheaper, while keeping 92% of its accuracy.",
         "And finding the failing agent: 65% against 39% for the most active agent, plus 26 points.",
-        "Every gain is outside its 95% confidence interval. Pramod will now show you the product live."],
+        "Every gain is outside its 95% confidence interval. Last, the published baseline for wrong multi-agent flows."],
       qa: [["Final models?", "First versions. Transformers in 298B."], ["Not significant?", "m1-d, m1-e: level with BM25."]]
+    },
+    /* MAST baseline ------------------------------------------------------ */
+    {
+      arc: 5, num: "14", kicker: "Published baseline · MAST, NeurIPS 2025", title: "The MAST judge runs end to end on 1,528 real traces",
+      rubric: "Baseline", speaker: "Manav", secs: 75,
+      html: `<div style="display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:20px;align-items:stretch;height:470px">
+        <div class="card a" ${d(0.2)} style="padding:24px 26px;display:flex;flex-direction:column;gap:10px">
+          <span class="label">What MAST is</span>
+          <div style="font:750 96px/1 var(--display);color:var(--blue);margin-top:10px"><span data-count="14">14</span></div>
+          <div style="font:600 22px/1.45 var(--sans);color:var(--ink2)">failure modes in 3 groups: specification, misalignment between agents, verification</div>
+          <div style="margin-top:auto;font:600 16px var(--mono);color:var(--mute)">1,642 traces · 7 agent frameworks</div></div>
+        <div class="card a" ${d(0.5)} style="padding:24px 26px;display:flex;flex-direction:column;gap:12px">
+          <span class="label">Our pipeline</span>
+          ${["Frozen prompt mast-judge-v1", "LLM judge reads the trace", "Parser: 14 yes / no labels", "Scorer vs released labels"].map((t, k) => `<div class="a" ${d(0.7 + k * 0.2)} style="display:flex;gap:14px;align-items:center;font:600 20px var(--sans);margin-top:10px"><span class="pill" style="background:var(--blue);color:#fff;font-family:var(--mono)">${k + 1}</span>${t}</div>`).join("")}
+          <div style="margin-top:auto;font:750 22px var(--display);color:var(--green)">1,527 of 1,528 replies parsed</div></div>
+        <div class="card a" ${d(0.8)} style="padding:24px 26px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="label">Three judges, same 40 traces</span><span style="font:600 15px var(--mono);color:var(--mute)">Cohen's kappa</span></div>
+          ${[["Qwen3-30B, self-hosted", 0.264, "6.8%", "#0c8599"], ["Claude Opus", 0.233, "34.6%", "#6b3fd4"], ["Gemini Flash-Lite", 0.029, "1.1%", "#9a968c"]].map(([n, k, f, c], q) => `<div style="display:grid;grid-template-columns:1fr 60px;gap:6px 12px;align-items:center;margin-top:18px">
+            <span style="font:650 18px var(--sans)">${n}</span><span style="font:750 22px var(--display);color:${c};text-align:right">${k.toFixed(2)}</span>
+            <div style="height:14px;border-radius:7px;background:#ece9e2"><div class="growx" ${d(1.1 + q * 0.15)} style="height:100%;width:${(k / 0.3) * 100}%;background:${c};border-radius:7px"></div></div><span style="font:600 14px var(--mono);color:var(--mute);text-align:right">${f}</span></div>`).join("")}
+          <div style="margin-top:auto;font:600 16px/1.4 var(--sans);color:var(--mute)">Right column: how often each judge flags a failure. The reference flags 13.8%.</div></div></div>
+        <div class="strip blue a" ${d(1.8)} style="position:absolute;left:0;right:0;bottom:0">${I("target", 28)}<span>Best judge: Qwen. Errors balance, and a Step Repetition flag is right 87% of the time.</span></div>`,
+      say: [
+        "Our published baseline is MAST, from NeurIPS 2025. It is a taxonomy of 14 ways a multi-agent system fails, in three groups: bad specification, agents misaligned with each other, and weak verification. It comes with 1,642 labelled traces from seven agent frameworks.",
+        "In the middle is our pipeline: a frozen prompt, an LLM judge that reads the whole trace, a parser that turns its answer into 14 yes or no labels, and a scorer against the released labels. A self-hosted open-weight judge ran it on 1,528 traces, and 1,527 replies parsed.",
+        "On the right we compare three judges on the same 40 traces, using Cohen's kappa, because most labels are no and accuracy rewards a judge that never flags anything. Gemini shows that: it flags only 1% and its kappa is near zero.",
+        "Qwen, self-hosted, has the best kappa at 0.26, its errors balance, and when it flags Step Repetition it is right 87% of the time. Claude is close at 0.23 but flags failures two and a half times too often.",
+        "In 298B we rerun this baseline with an o1-class judge. Pramod will now show you the product live."],
+      qa: [["Paper's 0.94 reproduced?", "No o1 access. Substitute judges; o1-class in 298B."], ["Why kappa?", "Mostly negatives; accuracy rewards silence."], ["Labels human?", "Released labels are o1 output."]]
     },
     /* product tour ------------------------------------------------------ */
     {
-      arc: 6, num: "14", kicker: "The product", title: "Six screens, all running live on our models",
+      arc: 6, num: "15", kicker: "The product", title: "Six screens, all running live on our models",
       rubric: "Product", speaker: "Pramod", secs: 50,
       html: `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px 30px">${[
           ["ui_graph.jpg", "Team workspace", "a day as a commit graph"],
@@ -605,7 +632,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
     },
     /* 7 ---------------------------------------------------------------- */
     {
-      arc: 6, num: "15", kicker: "Live demo", title: "One team, one late joiner, one button for the pipeline",
+      arc: 6, num: "16", kicker: "Live demo", title: "One team, one late joiner, one button for the pipeline",
       rubric: "Live demo", speaker: "Pramod", secs: 130, flag: "switch to the browser",
       html: `${win("figures/ui_graph.jpg", "Team workspace", "left:0;top:0;width:900px", 0.2)}
         ${win("figures/ui_catchup.jpg", "Catch me up · m1-b", "left:700px;top:150px;width:470px;height:560px", 0.5)}
@@ -633,14 +660,14 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
     },
     /* 9 ---------------------------------------------------------------- */
     {
-      arc: 7, num: "16", kicker: "Next", title: "298B: stronger models and a real study",
+      arc: 7, num: "17", kicker: "Next", title: "298B: stronger models and a real study",
       rubric: "Future work", speaker: "Pramod", secs: 45,
       html: `<div class="row" style="gap:22px">${[
         ["Built in 298A", "#13936a", "var(--green-soft)", ["Live sessions: people and agents, one event log", "Catch-up trained, served, with RAG", "All four tasks tested on real data"]],
         ["M2 attribution", "#2d4bf0", "#fff", ["85.6% on human-linked chat", "Next: a transformer ranker on our own sessions"]],
         ["M3 arbitration", "#2d4bf0", "#fff", ["70.5%, silent errors down to 6%", "Next: ModernBERT and Qwen LoRA that read the text"]],
         ["M4 routing", "#2d4bf0", "#fff", ["92% of GPT-4 accuracy at 46% cost", "Next: close the gap to the oracle, live failure attribution"]],
-        ["Study and scale", "#e3962b", "var(--amber-soft)", ["Controlled study with real teams", "MAST judge on all 1,638 traces", "Cloud deployment"]]
+        ["Study and scale", "#e3962b", "var(--amber-soft)", ["Controlled study with real teams", "MAST with an o1-class judge", "Cloud deployment"]]
       ].map(([h, c, bg, items], i) => `<div class="card tile a" ${d(0.2 + i * 0.16)} style="flex:1;height:400px;background:${bg};border-color:${c}">
           <div style="width:44px;height:6px;border-radius:3px;background:${c}"></div><h3>${h}</h3>
           ${items.map((t) => `<p style="color:var(--ink2);font-size:20px">${t}</p>`).join("")}</div>`).join("")}</div>
@@ -650,7 +677,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
       say: [
         "To summarise. On the left is what we built in 298A: live sessions where people and agents share one event log, a catch-up model that is trained, served and extended with RAG, and all four tasks tested on real data.",
         "In 298B, the addressee task, M2, moves to a transformer ranker trained on our own sessions. The conflict task, M3, moves to ModernBERT and Qwen LoRA models that read the text itself. The routing task, M4, closes the gap to the oracle and attributes failures live.",
-        "We will also run a controlled study with real teams, run the MAST judge on all 1,638 traces, and deploy to the cloud.",
+        "We will also run a controlled study with real teams, rerun the MAST baseline with an o1-class judge, and deploy to the cloud.",
         "Thank you. We would be happy to take your questions."],
       qa: [["Biggest risk?", "Annotation volume for the study."], ["MAST full run?", "136M tokens; 298B budget."], ["Who did what?", "Ayush M1+platform; Manav client+M3; Shriram runtime+M4; Pramod eval+MAST; Naman data+M2."]]
     },
