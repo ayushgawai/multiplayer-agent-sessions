@@ -25,7 +25,7 @@ def _local_path(uri: str) -> Path | None:
 
 
 def _fs(uri: str) -> Any:
-    import fsspec  # lazy: only needed for remote URIs
+    import fsspec  # type: ignore[import-untyped]  # lazy: only needed for remote URIs
 
     return fsspec.core.url_to_fs(uri)[0]
 

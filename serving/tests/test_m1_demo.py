@@ -61,3 +61,15 @@ def test_demo_warehouse_summary_reads_the_duckdb_marts() -> None:
     assert {r["stage"] for r in out["run"]} == {"ingest", "clean", "transform", "quality"}
     assert out["checks"] and all(c["passed"] for c in out["checks"])
     assert {t["layer"] for t in out["tables"]} >= {"raw", "staging", "marts", "meta"}
+
+
+def test_demo_warehouse_query_is_read_only_and_single_statement() -> None:
+    from demo import WAREHOUSE
+
+    if not WAREHOUSE.exists():
+        return
+    ok = client.post("/v1/demo/warehouse/query", json={"sql": "SELECT count(*) AS n FROM marts.fact_m1_example"})
+    assert ok.status_code == 200 and ok.json()["columns"] == ["n"]
+    assert client.post("/v1/demo/warehouse/query", json={"sql": "SELECT 1; SELECT 2"}).status_code == 400
+    assert client.post("/v1/demo/warehouse/query", json={"sql": "DROP TABLE marts.dim_llm"}).status_code == 400
+    assert client.post("/v1/demo/warehouse/query", json={"sql": "SELECT * FROM read_text('/etc/hosts')"}).status_code == 400

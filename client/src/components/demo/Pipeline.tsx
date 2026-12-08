@@ -25,6 +25,17 @@ const SOURCES = [
   { id: "mast", label: "MAST traces", sub: "sha256 pinned" },
 ];
 const LAYERS = ["raw", "staging", "marts", "meta"] as const;
+// Warehouse browser presets: read-only SQL against warehouse/mas.duckdb (POST /v1/demo/warehouse/query)
+const PRESETS: [string, string][] = [
+  ["All tables", "SELECT schema_name AS layer, table_name, estimated_size AS approx_rows, column_count\nFROM duckdb_tables() ORDER BY 1, 2"],
+  ["Star schema columns", "SELECT table_name, column_name, data_type\nFROM information_schema.columns WHERE table_schema = 'marts'\nORDER BY table_name, ordinal_position"],
+  ["M1 results", "SELECT view, candidate, count(DISTINCT seed) AS seeds, round(avg(rouge_1), 2) AS rouge_1,\n  round(avg(rouge_l), 2) AS rouge_l, round(100 * avg(coalesce(valid, 1)), 0) AS valid_pct\nFROM marts.fact_m1_eval GROUP BY 1, 2 ORDER BY 1 DESC, rouge_l DESC"],
+  ["Session events", "SELECT * FROM marts.fact_session_event LIMIT 50"],
+  ["MAST failure modes", "SELECT d.category, d.code, d.name, count(*) AS traces\nFROM marts.fact_trace_failure f JOIN marts.dim_failure_mode d ON d.code = f.failure_code\nGROUP BY ALL ORDER BY traces DESC"],
+  ["Pipeline runs", "SELECT run_id, stage, status, duration_s, rows_in, rows_out, git_sha, started_at\nFROM meta.pipeline_runs ORDER BY started_at DESC LIMIT 40"],
+  ["Quality checks", "SELECT check_name, expected, actual, passed\nFROM meta.quality_checks WHERE run_id = (SELECT max(run_id) FROM meta.quality_checks)"],
+];
+type QueryResult = { columns: string[]; rows: (string | number | boolean | null)[][]; truncated: boolean };
 
 const api = (path: string, init?: RequestInit): Promise<Response> => fetch(`${SERVING_BASE}/v1/demo${path}`, init);
 
@@ -48,6 +59,36 @@ export function Pipeline(): JSX.Element {
   const [log, setLog] = useState<string[]>([]);
   const [result, setResult] = useState<string | null>(null);
   const logRef = useRef<HTMLPreElement>(null);
+  const [sql, setSql] = useState(PRESETS[0]?.[1] ?? "");
+  const [qres, setQres] = useState<QueryResult | null>(null);
+  const [qerr, setQerr] = useState<string | null>(null);
+  const [qbusy, setQbusy] = useState(false);
+  const browserRef = useRef<HTMLDivElement>(null);
+
+  const query = async (text: string): Promise<void> => {
+    setSql(text);
+    setQbusy(true);
+    setQerr(null);
+    try {
+      const r = await api("/warehouse/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sql: text }),
+      });
+      const body = (await r.json()) as QueryResult & { detail?: string };
+      if (!r.ok) throw new Error(body.detail ?? `serving answered ${r.status}`);
+      setQres(body);
+    } catch (e) {
+      setQres(null);
+      setQerr(String(e instanceof Error ? e.message : e));
+    } finally {
+      setQbusy(false);
+    }
+  };
+  const openTable = (layer: string, name: string): void => {
+    void query(`SELECT * FROM ${layer}.${name} LIMIT 50`);
+    browserRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const load = async (): Promise<void> => {
     try {
@@ -173,7 +214,9 @@ export function Pipeline(): JSX.Element {
         </div>
 
         <div className="pl-card">
-          <h3>Layers</h3>
+          <h3>
+            Layers <span className="pl-hint">click a table to open it</span>
+          </h3>
           <div className="pl-layers">
             {LAYERS.map((l) => (
               <div key={l} className={`pl-layer pl-${l}`}>
@@ -181,10 +224,16 @@ export function Pipeline(): JSX.Element {
                 {(data.tables ?? [])
                   .filter((t) => t.layer === l)
                   .map((t) => (
-                    <div key={String(t.name)} className="pl-table">
+                    <button
+                      type="button"
+                      key={String(t.name)}
+                      className="pl-table"
+                      title={`Open ${l}.${String(t.name)} below`}
+                      onClick={() => openTable(l, String(t.name))}
+                    >
                       <span>{String(t.name)}</span>
                       <b>{Number(t.rows).toLocaleString()}</b>
-                    </div>
+                    </button>
                   ))}
               </div>
             ))}
@@ -237,6 +286,66 @@ export function Pipeline(): JSX.Element {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="pl-card pl-browser" ref={browserRef}>
+        <h3>
+          Explore the warehouse <code className="pl-path">warehouse/mas.duckdb</code>
+        </h3>
+        <p className="pl-hint">Read-only SQL on the DuckDB file the pipeline builds. One statement, up to 200 rows.</p>
+        <div className="pl-presets">
+          {PRESETS.map(([label, q]) => (
+            <button type="button" key={label} className={`gh-btn ${sql === q ? "on" : ""}`} onClick={() => void query(q)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <textarea
+          className="pl-sql"
+          value={sql}
+          spellCheck={false}
+          rows={4}
+          aria-label="SQL query"
+          onChange={(e) => setSql(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") void query(sql);
+          }}
+        />
+        <div className="pl-run">
+          <button type="button" className="gh-btn primary" onClick={() => void query(sql)} disabled={qbusy}>
+            {qbusy ? "Running…" : "Run query"}
+          </button>
+          <span className="pl-meta">Cmd/Ctrl + Enter</span>
+          {qres && (
+            <span className="pl-meta">
+              {qres.rows.length}
+              {qres.truncated ? "+" : ""} rows
+            </span>
+          )}
+        </div>
+        {qerr && <p className="pl-bad pl-qerr">{qerr}</p>}
+        {qres && (
+          <div className="pl-qwrap">
+            <table className="pl-tbl">
+              <thead>
+                <tr>
+                  {qres.columns.map((c) => (
+                    <th key={c}>{c}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {qres.rows.map((r, i) => (
+                  <tr key={i}>
+                    {r.map((v, j) => (
+                      <td key={j}>{v === null ? <em>null</em> : String(v)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <details className="pl-log" open={running}>
