@@ -80,6 +80,12 @@ echo "$SEED" >"$ROOT/client/public/demo-session.json"  # the lobby prefills from
 
 # Build the DuckDB warehouse from the new session plus the pinned datasets (the Data pipeline tab).
 echo "Building the warehouse (logs: $LOGS/warehouse.log)"
+if [ ! -f "$ROOT/data/mast/hf/MAD_full_dataset.json" ]; then
+  # MAST is gitignored: fetch the pinned public release once (about 200 MB, no token), keep STATS.md as committed.
+  echo "  first run: downloading the MAST dataset"
+  "$VENV/bin/python" "$ROOT/data/scripts/download_mast.py" >>"$LOGS/warehouse.log" 2>&1 \
+    && git -C "$ROOT" checkout -- data/mast/STATS.md 2>/dev/null || echo "  MAST download failed; see $LOGS/warehouse.log"
+fi
 { "$VENV/bin/python" "$ROOT/scripts/export_session_events.py" && (cd "$ROOT" && "$VENV/bin/python" infra/warehouse/pipeline.py); } \
   >"$LOGS/warehouse.log" 2>&1 || echo "  warehouse build failed; see $LOGS/warehouse.log (the other tabs still work)"
 

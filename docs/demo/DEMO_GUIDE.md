@@ -21,11 +21,17 @@ session id and join code:
 | CRDT server | 1234 | Shared document editing |
 | Web client | 5173 | The demo tabs |
 
-Needs Python 3.10+ and Node 20+. m1-b runs live only when its checkpoint is present at
-`checkpoints/m1-b/seed-13/step-3324/` (model.safetensors, config.json, tokenizer files; about
-250 MB; copy it from the GPU machine or the team drive). Without it, live catch-ups use m1-a
-(BM25). The explorer and results tabs still show every model, because they read the committed
-evaluation outputs.
+Needs Python 3.10+ and Node 20+, and internet on the first run. No API keys. The first run also
+downloads the pinned MAST release (about 200 MB, public, no token) for the warehouse, and the
+ModernBERT tokenizer from Hugging Face. Run once online before presenting so both are cached.
+
+m1-b runs live only when its checkpoint is present (not in git, about 530 MB). Get
+`m1-b-seed-13-step-3324.tar.gz` from the team drive and run `tar -xzf m1-b-seed-13-step-3324.tar.gz`
+from the repo root; it creates `checkpoints/m1-b/seed-13/step-3324/`. The script then prints
+"live M1 candidate: m1-b". Check in the UI: Our model (fine-tuned), Catch me up, and the answer
+must say "fine-tuned m1-b" (it says "BM25 baseline" if the model failed to load). Without the
+checkpoint, live catch-ups use m1-a (BM25); the explorer and results tabs still show every model,
+because they read the committed evaluation outputs.
 
 Terminal-only fallback, if the browser misbehaves: `python scripts/demo_cli.py --live`.
 
