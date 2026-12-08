@@ -1,0 +1,12 @@
+[
+  {
+    "status": "proposed",
+    "reviewer": null,
+    "source_trace_ids": [
+      "ChatDev_ProgramDev_GPT4o::11",
+      "ChatDev_ProgramDev2_GPT4o::99",
+      "ChatDev_ProgramDev-v2_Qwen::41"
+    ],
+    "guidance": "For 3.2, identify a verification step that actually occurred and a concrete requirement it failed to cover. For 3.3, identify an expected check that was omitted or performed incorrectly. A defect in the final artifact alone is insufficient evidence for either code. Assign both only when distinct trace evidence supports each."
+  }
+]

@@ -106,7 +106,7 @@ cd session-service && PYTHONPATH=. python scripts/export_openapi.py
 
 ## Current status (update on pull / after each feature)
 
-**Last updated:** 2026-12-06 (Naman: final deck speakers, Naman presents the data pipeline, warehouse and datasets slides)
+**Last updated:** 2026-12-07 (Pramod: MAST pilot lesson and 298B approved-memory evaluation scope)
 
 - Session service on `main`: durable event log (SQLAlchemy; SQLite in CI, Postgres in Compose) and Redis or in-process fan-out (ADR-002). OpenAPI routes unchanged.
 - React 18 client, CRDT server, and presence on `main` (DAT-15, DAT-16, DAT-17 / PRs #12, #13, #14).
@@ -194,6 +194,10 @@ When you finish a feature, add one bullet here under your name and bump **Last u
 - Still open: final MAST runs (DAT-36), `doc_read` and `calc` (DAT-19), end-to-end loop on a fixture (DAT-20).
 
 ### Pramod
+- MAST self-improvement: documented a lesson on codes 3.2 and 3.3 from the
+  100-trace Qwen pilot and smoke-tested a paired comparison with frozen
+  adaptation and holdout IDs. Further lesson development and long-context
+  evaluation are in [the 298B plan](models/baseline_mast/APPROVED_MEMORY.md).
 - DAT-140, DAT-144, DAT-148: Draft M2-M4 product-session evaluation contracts and
   Cycle 7 review evidence in `eval/contracts/README.md`. Model-owner feedback and
   scoring decisions are pending for 298B.
@@ -345,6 +349,8 @@ For M1, the verifier checks output schema, source-event references, critical-fac
 Self-improvement in 298A means approved-memory retrieval and measured behavior change, not autonomous online weight updates. Proposed lessons cannot change a frozen test run. Weight updates, if used later, happen offline from versioned training data, create a new model version, and must pass the complete frozen evaluation before promotion.
 
 ### 298A and 298B boundary
+
+For the MAST extension, 298A documents the lesson drawn from the Qwen pilot. Further lesson development and the controlled model comparison belong to 298B.
 
 | Phase | Required implementation |
 |-------|-------------------------|
