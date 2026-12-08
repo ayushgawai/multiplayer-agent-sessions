@@ -12,7 +12,13 @@ from pathlib import Path
 
 import pytest
 
-from models.baseline_mast.make_sample import OWNERS, build, largest_remainder
+from models.baseline_mast.make_sample import (
+    OWNERS,
+    apportion_with_minimums,
+    build,
+    largest_remainder,
+    length_band,
+)
 from models.baseline_mast.run_batch import load_eval_records
 
 REPO = Path(__file__).resolve().parents[3]
@@ -104,3 +110,76 @@ def test_the_sample_records_what_it_was_drawn_from(sample: dict) -> None:
     assert sample["population"] > sample["size"]
     assert sample["reference_source"] == "released_llm_annotation"
     assert len(sample["dataset_sha256"]) == 64
+
+
+@pytest.fixture(scope="module")
+def grown(sample: dict) -> dict:
+    return build(
+        2026,
+        300,
+        MANIFEST,
+        DATASET,
+        "released_llm_annotation",
+        stratify="framework+length",
+        base=sample,
+    )
+
+
+def test_minimums_are_honoured_and_the_total_still_lands() -> None:
+    """A stratum owed less than it already holds must not shrink the draw."""
+    counts = {"big": 900, "small": 3}
+    held = {"big": 0, "small": 2}
+
+    got = apportion_with_minimums(counts, 100, held)
+
+    assert got["small"] >= 2
+    assert sum(got.values()) == 100
+
+
+def test_minimums_match_plain_apportionment_when_nothing_is_held() -> None:
+    counts = {"a": 597, "b": 428, "c": 326}
+
+    assert apportion_with_minimums(counts, 100, dict.fromkeys(counts, 0)) == (
+        largest_remainder(counts, 100)
+    )
+
+
+def test_length_bands_split_on_the_documented_edges() -> None:
+    assert length_band("x" * 1000) == "<8k"
+    assert length_band("x" * int(9_000 * 3.6)) == "8-32k"
+    assert length_band("x" * int(40_000 * 3.6)) == "32-128k"
+    assert length_band("x" * int(200_000 * 3.6)) == ">128k"
+
+
+def test_growing_a_sample_keeps_every_trace_already_judged(
+    sample: dict, grown: dict
+) -> None:
+    """The point of extending is that earlier results stay usable."""
+    before = {i for ids in sample["shards"].values() for i in ids}
+    after = {i for ids in grown["shards"].values() for i in ids}
+
+    assert before <= after
+    assert len(after) == grown["size"] == 300
+    assert len(grown["new_this_draw"]) == 200
+
+
+def test_a_carried_trace_keeps_the_owner_it_was_dealt_to(
+    sample: dict, grown: dict
+) -> None:
+    for name, ids in sample["shards"].items():
+        assert set(ids) <= set(grown["shards"][name]), name
+
+
+def test_length_stratification_tracks_the_population(grown: dict) -> None:
+    """Framework alone under-draws the longest ChatDev traces, which fail most."""
+    pop, drawn = grown["population_by_length_band"], grown["sample_by_length_band"]
+    assert set(pop) == set(drawn)
+
+    for band, n in pop.items():
+        assert abs(drawn[band] / grown["size"] - n / grown["population"]) < 0.02, band
+
+
+def test_the_grown_sample_says_what_it_grew_from(grown: dict) -> None:
+    assert grown["stratified_by"] == "framework+length_band"
+    assert grown["extends"].endswith(".json")
+    assert grown["extends_seed"] == 2026

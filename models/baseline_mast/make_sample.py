@@ -41,6 +41,23 @@ OWNERS: dict[str, str] = {
     "pramod": "Pramod Satya Dindukurthi",
 }
 
+# Edges in approximate prompt tokens at 3.6 chars per token. The bands are the
+# context sizes a judge is actually bought at, not equal-width quantiles, and
+# the reference positive rate climbs across them (0.156, 0.335, 0.250, 0.448),
+# so which band a trace lands in is itself predictive.
+LENGTH_BANDS: tuple[tuple[int, str], ...] = (
+    (8_000, "<8k"),
+    (32_000, "8-32k"),
+    (128_000, "32-128k"),
+    (2**62, ">128k"),
+)
+CHARS_PER_TOKEN: float = 3.6
+
+
+def length_band(trajectory: str) -> str:
+    tokens = len(trajectory) / CHARS_PER_TOKEN
+    return next(name for edge, name in LENGTH_BANDS if tokens < edge)
+
 
 def largest_remainder(counts: dict[str, int], total: int) -> dict[str, int]:
     """Apportion `total` across strata in proportion to `counts`.
@@ -59,42 +76,131 @@ def largest_remainder(counts: dict[str, int], total: int) -> dict[str, int]:
     return floors
 
 
-def build(seed: int, size: int, manifest: Path, dataset: Path, reference: str) -> dict:
+def apportion_with_minimums(
+    counts: dict, total: int, minimums: dict
+) -> dict:
+    """Apportion `total` in proportion to `counts`, never below `minimums`.
+
+    Extending an existing sample can leave a stratum holding more than its share
+    of the larger draw: a cell of 3 traces that got one at n=100 is owed none at
+    n=300. Dropping it would throw away a judged trace and break the superset, so
+    the cell is pinned at what it already holds and the rest is re-apportioned
+    around it, which keeps the draw at exactly `total`.
+    """
+    pinned: dict = {}
+    while True:
+        free = {k: v for k, v in counts.items() if k not in pinned}
+        budget = total - sum(pinned.values())
+        shares = largest_remainder(free, budget) if free and budget > 0 else dict.fromkeys(free, 0)
+        over = {k: minimums[k] for k in free if minimums.get(k, 0) > shares.get(k, 0)}
+        if not over:
+            return {**pinned, **shares}
+        pinned.update(over)
+
+
+def build(
+    seed: int,
+    size: int,
+    manifest: Path,
+    dataset: Path,
+    reference: str,
+    stratify: str = "framework",
+    base: dict | None = None,
+) -> dict:
     records = load_eval_records(manifest, dataset, reference)
-    by_framework: dict[str, list] = defaultdict(list)
+    by_length = stratify == "framework+length"
+    band_of = {r.record_id: length_band(r.trajectory) for r in records}
+
+    def stratum(record) -> tuple[str, ...]:
+        return (
+            (record.framework, band_of[record.record_id])
+            if by_length
+            else (record.framework,)
+        )
+
+    by_stratum: dict[tuple[str, ...], list] = defaultdict(list)
     for r in records:
-        by_framework[r.framework].append(r)
+        by_stratum[stratum(r)].append(r)
     # Sort inside each stratum so the draw depends on the seed alone, never on the
     # order the dataset happened to be written in.
-    for rs in by_framework.values():
+    for rs in by_stratum.values():
         rs.sort(key=lambda r: r.record_id)
 
-    population = {k: len(v) for k, v in by_framework.items()}
-    targets = largest_remainder(population, size)
+    # Traces already judged under the base sample are kept, so the larger draw is a
+    # strict superset and only its new traces cost judge time.
+    carried: set[str] = (
+        {i for ids in base["shards"].values() for i in ids} if base else set()
+    )
+    population = {k: len(v) for k, v in by_stratum.items()}
+    held = {
+        k: sum(1 for r in v if r.record_id in carried) for k, v in by_stratum.items()
+    }
+    targets = (
+        apportion_with_minimums(population, size, held)
+        if carried
+        else largest_remainder(population, size)
+    )
 
     rng = random.Random(seed)
     drawn: list = []
-    for framework in sorted(by_framework):
-        k = min(targets[framework], len(by_framework[framework]))
-        drawn += rng.sample(by_framework[framework], k)
+    for key in sorted(by_stratum):
+        pool = by_stratum[key]
+        keep = [r for r in pool if r.record_id in carried]
+        rest = [r for r in pool if r.record_id not in carried]
+        k = min(targets[key], len(pool)) - len(keep)
+        drawn += keep + (rng.sample(rest, k) if k > 0 else [])
 
-    # Deal round-robin with a cursor that carries across frameworks, so the rare
-    # frameworks do not all land on whoever happens to be first.
+    # Deal round-robin with a cursor that carries across strata, so the rare
+    # strata do not all land on whoever happens to be first. Traces carried over
+    # from the base sample keep the owner they were already dealt to.
     names = list(OWNERS)
     shards: dict[str, list[str]] = {n: [] for n in names}
-    for i, record in enumerate(drawn):
+    owner_of = (
+        {i: n for n, ids in base["shards"].items() for i in ids} if base else {}
+    )
+    fresh = [r for r in drawn if r.record_id not in owner_of]
+    for r in drawn:
+        if r.record_id in owner_of:
+            shards[owner_of[r.record_id]].append(r.record_id)
+    for i, record in enumerate(fresh):
         shards[names[i % len(names)]].append(record.record_id)
     for ids in shards.values():
         ids.sort()
 
     framework_of = {r.record_id: r.framework for r in drawn}
+    extra = (
+        {
+            "stratified_by": "framework+length_band",
+            "length_bands": [n for _, n in LENGTH_BANDS],
+            "length_band_chars_per_token": CHARS_PER_TOKEN,
+            "sample_by_length_band": dict(
+                sorted(Counter(band_of[r.record_id] for r in drawn).items())
+            ),
+            "population_by_length_band": dict(
+                sorted(Counter(band_of[r.record_id] for r in records).items())
+            ),
+        }
+        if by_length
+        else {}
+    )
+    if base:
+        extra |= {
+            "extends": base.get("out_path", "models/baseline_mast/samples/judge100.json"),
+            "extends_seed": base["seed"],
+            "carried_from_base": sorted(carried),
+            "new_this_draw": sorted(
+                r.record_id for r in drawn if r.record_id not in carried
+            ),
+        }
     return {
         "sample_version": "1.0.0",
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "purpose": (
-            "Shared judge sample for the MAST baseline. Stratified by framework and "
-            "split into one disjoint shard per teammate so five quotas cover it in "
-            "parallel. Not the frozen manifest: results from it are a sample estimate."
+            "Shared judge sample for the MAST baseline. Stratified by "
+            + ("framework and trace length" if by_length else "framework")
+            + ", and split into one disjoint shard per teammate so five quotas cover "
+            "it in parallel. Not the frozen manifest: results from it are a sample "
+            "estimate."
         ),
         "seed": seed,
         "size": len(drawn),
@@ -105,12 +211,15 @@ def build(seed: int, size: int, manifest: Path, dataset: Path, reference: str) -
         "dataset_sha256": hashlib.sha256(dataset.read_bytes()).hexdigest(),
         "reference_source": reference,
         "owners": OWNERS,
-        "population_by_framework": dict(sorted(population.items())),
+        "population_by_framework": dict(
+            sorted(Counter(r.framework for r in records).items())
+        ),
         "sample_by_framework": dict(sorted(Counter(framework_of.values()).items())),
         "shard_by_framework": {
             name: dict(sorted(Counter(framework_of[i] for i in ids).items()))
             for name, ids in shards.items()
         },
+        **extra,
         "shards": shards,
     }
 
@@ -126,10 +235,30 @@ def main(argv: list[str] | None = None) -> int:
         "--dataset", type=Path, default=REPO / "data/mast/hf/MAD_full_dataset.json"
     )
     p.add_argument("--reference", default="released_llm_annotation")
+    p.add_argument(
+        "--stratify", choices=("framework", "framework+length"), default="framework"
+    )
+    p.add_argument(
+        "--extend",
+        type=Path,
+        help="An existing sample to grow. Its traces are all kept, so only the new "
+        "ones cost judge time and earlier results stay valid.",
+    )
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args(argv)
 
-    sample = build(a.seed, a.size, a.manifest, a.dataset, a.reference)
+    base = None
+    if a.extend:
+        base = json.loads(a.extend.read_text(encoding="utf-8"))
+        base["out_path"] = str(
+            a.extend.resolve().relative_to(REPO)
+            if a.extend.resolve().is_relative_to(REPO)
+            else a.extend
+        )
+
+    sample = build(
+        a.seed, a.size, a.manifest, a.dataset, a.reference, a.stratify, base
+    )
     out = a.out.resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(sample, indent=2) + "\n", encoding="utf-8")
