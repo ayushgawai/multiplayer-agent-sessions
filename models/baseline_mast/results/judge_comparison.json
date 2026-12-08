@@ -1,0 +1,452 @@
+{
+  "comparison_basis": "records judged and parsed by every run listed",
+  "shared_traces": 40,
+  "run_trace_counts": {
+    "mast_llm40": 40,
+    "gemini_lite40": 40,
+    "qwen3_full": 1527
+  },
+  "runs": {
+    "mast_llm40": {
+      "judge_model": "claude-opus-5-5",
+      "prompt_version": "mast-judge-v1",
+      "traces": 40,
+      "accuracy": 0.7017857142857142,
+      "precision": 0.26804123711340205,
+      "recall": 0.6753246753246753,
+      "f1": 0.3837638376383764,
+      "cohen_kappa": 0.23271307144498043,
+      "exact_match_accuracy": 0.025,
+      "flag_rate": 0.3464285714285714,
+      "reference_flag_rate": 0.1375,
+      "confusion": {
+        "true_negative": 341,
+        "false_positive": 142,
+        "false_negative": 25,
+        "true_positive": 52
+      },
+      "per_code": {
+        "1.1": {
+          "accuracy": 0.5,
+          "precision": 0.3103448275862069,
+          "recall": 1.0,
+          "f1": 0.47368421052631576,
+          "support": 9,
+          "predicted_positive": 29,
+          "name": "Disobey Task Specification"
+        },
+        "1.2": {
+          "accuracy": 0.75,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "predicted_positive": 10,
+          "name": "Disobey Role Specification"
+        },
+        "1.3": {
+          "accuracy": 0.675,
+          "precision": 0.35,
+          "recall": 1.0,
+          "f1": 0.5185185185185185,
+          "support": 7,
+          "predicted_positive": 20,
+          "name": "Step Repetition"
+        },
+        "1.4": {
+          "accuracy": 0.95,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5,
+          "support": 2,
+          "predicted_positive": 2,
+          "name": "Loss of Conversation History"
+        },
+        "1.5": {
+          "accuracy": 0.625,
+          "precision": 0.07142857142857142,
+          "recall": 0.3333333333333333,
+          "f1": 0.11764705882352941,
+          "support": 3,
+          "predicted_positive": 14,
+          "name": "Unaware of Termination Conditions"
+        },
+        "2.1": {
+          "accuracy": 0.95,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1,
+          "predicted_positive": 1,
+          "name": "Conversation Reset"
+        },
+        "2.2": {
+          "accuracy": 0.75,
+          "precision": 0.14285714285714285,
+          "recall": 0.2,
+          "f1": 0.16666666666666666,
+          "support": 5,
+          "predicted_positive": 7,
+          "name": "Fail to Ask for Clarification"
+        },
+        "2.3": {
+          "accuracy": 0.725,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2,
+          "predicted_positive": 9,
+          "name": "Task Derailment"
+        },
+        "2.4": {
+          "accuracy": 0.9,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1,
+          "predicted_positive": 3,
+          "name": "Information Withholding"
+        },
+        "2.5": {
+          "accuracy": 0.7,
+          "precision": 0.18181818181818182,
+          "recall": 0.4,
+          "f1": 0.25,
+          "support": 5,
+          "predicted_positive": 11,
+          "name": "Ignored Other Agent's Input"
+        },
+        "2.6": {
+          "accuracy": 0.4,
+          "precision": 0.20833333333333334,
+          "recall": 0.5,
+          "f1": 0.29411764705882354,
+          "support": 10,
+          "predicted_positive": 24,
+          "name": "Action-Reasoning Mismatch"
+        },
+        "3.1": {
+          "accuracy": 0.8,
+          "precision": 0.125,
+          "recall": 0.5,
+          "f1": 0.2,
+          "support": 2,
+          "predicted_positive": 8,
+          "name": "Premature Termination"
+        },
+        "3.2": {
+          "accuracy": 0.475,
+          "precision": 0.46153846153846156,
+          "recall": 1.0,
+          "f1": 0.631578947368421,
+          "support": 18,
+          "predicted_positive": 39,
+          "name": "Weak Verification"
+        },
+        "3.3": {
+          "accuracy": 0.625,
+          "precision": 0.4117647058823529,
+          "recall": 0.5833333333333334,
+          "f1": 0.4827586206896552,
+          "support": 12,
+          "predicted_positive": 17,
+          "name": "No or Incorrect Verification"
+        }
+      }
+    },
+    "gemini_lite40": {
+      "judge_model": "gemini-3.5-flash-lite",
+      "prompt_version": "mast-judge-v1",
+      "traces": 40,
+      "accuracy": 0.8589285714285714,
+      "precision": 0.3333333333333333,
+      "recall": 0.025974025974025976,
+      "f1": 0.04819277108433735,
+      "cohen_kappa": 0.028887523048555575,
+      "exact_match_accuracy": 0.375,
+      "flag_rate": 0.010714285714285714,
+      "reference_flag_rate": 0.1375,
+      "confusion": {
+        "true_negative": 479,
+        "false_positive": 4,
+        "false_negative": 75,
+        "true_positive": 2
+      },
+      "per_code": {
+        "1.1": {
+          "accuracy": 0.775,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 9,
+          "predicted_positive": 0,
+          "name": "Disobey Task Specification"
+        },
+        "1.2": {
+          "accuracy": 1.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "predicted_positive": 0,
+          "name": "Disobey Role Specification"
+        },
+        "1.3": {
+          "accuracy": 0.825,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7,
+          "predicted_positive": 0,
+          "name": "Step Repetition"
+        },
+        "1.4": {
+          "accuracy": 0.95,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2,
+          "predicted_positive": 0,
+          "name": "Loss of Conversation History"
+        },
+        "1.5": {
+          "accuracy": 0.925,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 3,
+          "predicted_positive": 0,
+          "name": "Unaware of Termination Conditions"
+        },
+        "2.1": {
+          "accuracy": 0.975,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1,
+          "predicted_positive": 0,
+          "name": "Conversation Reset"
+        },
+        "2.2": {
+          "accuracy": 0.875,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5,
+          "predicted_positive": 0,
+          "name": "Fail to Ask for Clarification"
+        },
+        "2.3": {
+          "accuracy": 0.95,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2,
+          "predicted_positive": 0,
+          "name": "Task Derailment"
+        },
+        "2.4": {
+          "accuracy": 0.975,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1,
+          "predicted_positive": 0,
+          "name": "Information Withholding"
+        },
+        "2.5": {
+          "accuracy": 0.875,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5,
+          "predicted_positive": 0,
+          "name": "Ignored Other Agent's Input"
+        },
+        "2.6": {
+          "accuracy": 0.75,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 10,
+          "predicted_positive": 0,
+          "name": "Action-Reasoning Mismatch"
+        },
+        "3.1": {
+          "accuracy": 0.9,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2,
+          "predicted_positive": 2,
+          "name": "Premature Termination"
+        },
+        "3.2": {
+          "accuracy": 0.525,
+          "precision": 0.3333333333333333,
+          "recall": 0.05555555555555555,
+          "f1": 0.09523809523809523,
+          "support": 18,
+          "predicted_positive": 3,
+          "name": "Weak Verification"
+        },
+        "3.3": {
+          "accuracy": 0.725,
+          "precision": 1.0,
+          "recall": 0.08333333333333333,
+          "f1": 0.15384615384615385,
+          "support": 12,
+          "predicted_positive": 1,
+          "name": "No or Incorrect Verification"
+        }
+      }
+    },
+    "qwen3_full": {
+      "judge_model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+      "prompt_version": "mast-judge-v1",
+      "traces": 40,
+      "accuracy": 0.8625,
+      "precision": 0.5,
+      "recall": 0.24675324675324675,
+      "f1": 0.33043478260869563,
+      "cohen_kappa": 0.2635102821616452,
+      "exact_match_accuracy": 0.2,
+      "flag_rate": 0.06785714285714285,
+      "reference_flag_rate": 0.1375,
+      "confusion": {
+        "true_negative": 464,
+        "false_positive": 19,
+        "false_negative": 58,
+        "true_positive": 19
+      },
+      "per_code": {
+        "1.1": {
+          "accuracy": 0.8,
+          "precision": 1.0,
+          "recall": 0.1111111111111111,
+          "f1": 0.2,
+          "support": 9,
+          "predicted_positive": 1,
+          "name": "Disobey Task Specification"
+        },
+        "1.2": {
+          "accuracy": 1.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0,
+          "predicted_positive": 0,
+          "name": "Disobey Role Specification"
+        },
+        "1.3": {
+          "accuracy": 0.8,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7,
+          "predicted_positive": 1,
+          "name": "Step Repetition"
+        },
+        "1.4": {
+          "accuracy": 0.95,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2,
+          "predicted_positive": 0,
+          "name": "Loss of Conversation History"
+        },
+        "1.5": {
+          "accuracy": 0.925,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 3,
+          "predicted_positive": 0,
+          "name": "Unaware of Termination Conditions"
+        },
+        "2.1": {
+          "accuracy": 0.975,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1,
+          "predicted_positive": 0,
+          "name": "Conversation Reset"
+        },
+        "2.2": {
+          "accuracy": 0.875,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5,
+          "predicted_positive": 0,
+          "name": "Fail to Ask for Clarification"
+        },
+        "2.3": {
+          "accuracy": 0.9,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2,
+          "predicted_positive": 2,
+          "name": "Task Derailment"
+        },
+        "2.4": {
+          "accuracy": 0.975,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1,
+          "predicted_positive": 0,
+          "name": "Information Withholding"
+        },
+        "2.5": {
+          "accuracy": 0.85,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5,
+          "predicted_positive": 1,
+          "name": "Ignored Other Agent's Input"
+        },
+        "2.6": {
+          "accuracy": 0.725,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 10,
+          "predicted_positive": 1,
+          "name": "Action-Reasoning Mismatch"
+        },
+        "3.1": {
+          "accuracy": 0.95,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2,
+          "predicted_positive": 0,
+          "name": "Premature Termination"
+        },
+        "3.2": {
+          "accuracy": 0.6,
+          "precision": 0.5333333333333333,
+          "recall": 0.8888888888888888,
+          "f1": 0.6666666666666666,
+          "support": 18,
+          "predicted_positive": 30,
+          "name": "Weak Verification"
+        },
+        "3.3": {
+          "accuracy": 0.75,
+          "precision": 1.0,
+          "recall": 0.16666666666666666,
+          "f1": 0.2857142857142857,
+          "support": 12,
+          "predicted_positive": 2,
+          "name": "No or Incorrect Verification"
+        }
+      }
+    }
+  }
+}
