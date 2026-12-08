@@ -283,7 +283,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         "Good afternoon. We are Team 4, and our project is Multiplayer Agent Sessions.",
         "The idea is simple: one live workspace where people and AI agents work side by side, in the same session, on the same document. The picture on the right shows it: five people and five agents, all connected to one session.",
         "Our promise is in the subtitle. If you step away and come back, you are caught up in under a second, and every line of that catch-up links to the event it came from.",
-        "I am Ayush, and presenting with me are Shriram, Manav and Pramod. Everything on the bottom strip runs today: the product, a trained catch-up model, a data warehouse, and a scripted team day you can browse on GitHub.",
+        "I am Ayush, and presenting with me are Naman, Shriram, Manav and Pramod. Everything on the bottom strip runs today: the product, a trained catch-up model, a data warehouse, and a scripted team day you can browse on GitHub.",
         "Let me start with what we changed since your feedback."],
       qa: [["Chat app?", "No. Shared session: log, document, hand-off, rollback."], ["Which agents?", "Coder, eval, merge, router, annotator."]]
     },
@@ -364,13 +364,13 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         "It sends them, with his question, to model serving. There m1-b, a fine-tuned ModernBERT model, scores every event against the question and keeps the evidence.",
         "It returns claims in five categories, each with its event id. The answer comes back inside the join response itself, in about 0.3 seconds end to end.",
         "On the right is the real output from our demo day: completed work, the blocked task, the two decisions, and the task pending for Pramod. Every line is an event's own text with its event number, so nothing is paraphrased and nothing can be invented.",
-        "Shriram will now take you through our data and our models."],
+        "Naman will now take you through our data: the pipeline, the warehouse and the datasets."],
       qa: [["Serving down?", "Join works; BM25 fallback."], ["Why extractive?", "Cannot invent. Every claim cited."]]
     },
     /* 4 ---------------------------------------------------------------- */
     {
       arc: 3, num: "05", kicker: "Data pipeline", title: "Every number goes through one warehouse and 24 checks",
-      rubric: "Data pipeline and warehouse", speaker: "Shriram", secs: 60,
+      rubric: "Data pipeline and warehouse", speaker: "Naman", secs: 60,
       html: `<div style="position:absolute;left:0;top:0">${pipeSVG()}</div>
         <div class="card a" ${d(2.6)} style="position:absolute;right:0;top:0;width:460px;padding:24px 26px">
           <div style="display:flex;align-items:baseline;justify-content:space-between"><span class="label">Quality gates</span><span style="font:750 30px var(--display);color:var(--green)">24 / 24</span></div>
@@ -379,7 +379,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         </div>
         <div class="strip blue a" ${d(4.8)} style="position:absolute;left:0;right:0;bottom:0">${I("db", 28)}<span>The whole run takes about 9 s. The Model 1 results table is recomputed in the warehouse and matches the report.</span></div>`,
       say: [
-        "Thank you, Ayush. Every number in this presentation passes through one warehouse, built in DuckDB.",
+        "Thank you, Ayush. I am Naman, and I own our data. Every number in this presentation passes through one warehouse, built in DuckDB.",
         "Four sources come in on the left: the product's own session events, 23,604 Model 1 evaluation scores, the QMSum splits, and the MAST traces. The two public datasets are pinned by SHA-256 checksum.",
         "They flow through three layers: raw, with about 27,000 rows; staging, after validation and removing duplicates; and marts, 11 tables in a star schema.",
         "The green bars show each stage's time. Ingest and clean take a few seconds; transform and the quality checks are almost instant.",
@@ -390,7 +390,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
     /* datasets ----------------------------------------------------------- */
     {
       arc: 3, num: "06", kicker: "Real data, no synthetic data", title: "Every model is tested on real data with real labels",
-      rubric: "Datasets", speaker: "Shriram", secs: 85,
+      rubric: "Datasets", speaker: "Naman", secs: 85,
       html: `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">${[
           ["M1", "QMSum meetings", "1,810", "queries on real meetings", "human-written summaries", "1,257 train / 281 test · by meeting", 1810, "#2d4bf0"],
           ["M2", "Ubuntu IRC · ACL 2019", "39,087", "messages", "people linked every reply", "36,450 / 2,637 · official", 39087, "#0c8599"],
@@ -413,7 +413,8 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
         "Model 3 uses MergeBERT from FSE 2022: almost 137,000 real merge conflicts, labelled with what the developer actually committed. We split by merge.",
         "Model 4 uses RouterBench: 36,000 prompts answered by 11 real language models, each answer graded against the key, split by prompt. And Who&When from ICML 2025: 184 failed agent runs where people marked which agent caused the failure.",
         "Finally MAST, from NeurIPS 2025: 1,642 multi-agent traces and 14 failure modes. It is our vocabulary for what a wrong flow looks like, and our judge pipeline runs on it end to end.",
-        "Along the bottom: every file is pinned by checksum, we report the label distribution, no group is in both train and test, and synthetic data appears only in the demo story, never in a result."],
+        "Along the bottom: every file is pinned by checksum, we report the label distribution, no group is in both train and test, and synthetic data appears only in the demo story, never in a result.",
+        "Shriram will now take you through our models."],
       qa: [["Why not own users?", "None yet. 298B study."], ["Test set for tuning?", "Never."], ["MAST pilot?", "44 of 44 judged; 70% agreement."], ["Class balance?", "Uneven, so macro-F1."]]
     },
     /* 5 models ---------------------------------------------------------- */
@@ -433,7 +434,7 @@ window.ARC = ["Feedback", "Problem", "System", "Data", "Models", "Accuracy", "De
           <div style="margin-top:auto;font:600 16px var(--mono);color:var(--mute)">${cost}</div></div>`).join("")}</div>
         <div class="strip ink a" ${d(1.2)} style="position:absolute;left:0;right:0;bottom:0">${I("gpu", 28)}<span>QMSum: 1,257 training queries, 281 held-out test queries. Fine-tuned on one RTX 5080 Laptop GPU, 16 GB; 3 seeds each.</span></div>`,
       say: [
-        "For Model 1, the catch-up, we compare six models, from the simplest to the strongest.",
+        "Thank you, Naman. For Model 1, the catch-up, we compare six models, from the simplest to the strongest.",
         "m1-a is BM25, keyword search with no training. It is our baseline, at 11 milliseconds.",
         "m1-b fine-tunes ModernBERT to pick the events that matter. It trains in about 11 minutes per seed, and it is the model live in our product.",
         "m1-c fine-tunes Phi-4-mini with QLoRA to write the catch-up as cited JSON, about an hour per seed. m1-d applies the same recipe to a larger model, Qwen 3.5 with 4 billion parameters.",
